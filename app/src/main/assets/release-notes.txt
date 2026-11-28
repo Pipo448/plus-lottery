@@ -1,6 +1,2 @@
-• Paryaj: nouvo mache TOTAL KÒNE pou gwo chanpyona yo (avan match la kòmanse).
-• Match live: skò a, minit match la ak minit arè abit la anonse (+N min) parèt nan fenèt mache yo.
-• Match live: skò ak kòt yo mete ajou otomatikman chak 10 segonn (lis Live la ak fenèt mache a).
-• Mesaj klè lè pari live bloke: apre 88yèm minit, skò a sot chanje, oswa skò a poko konfime.
-• Lè w ap vann yon pari live, POS la ekri "Ap verifye pari live la (8 s)…" pandan sèvè a verifye skò a.
-• Plis liy Andikap nan match live yo; règ la ekri anba mache yo: sèl tan regleman an konte.
+• Fich bolèt yo: par defo yo enprime sou 2 KOLÒN (BOULE / MISE), menm fòma pou tout bolèt — esè oswa non. Ou ka retire sa nan Paramèt.
+• Si yon bolèt pa gen lang fich chwazi, fich la soti an fransè.

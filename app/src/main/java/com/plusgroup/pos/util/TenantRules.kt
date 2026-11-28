@@ -12,7 +12,7 @@ object TenantRules {
 
     private val DEFAULTS = mapOf(
         "printer_size" to "normal",
-        "langue" to "ht",
+        "langue" to "fr",
         "re_imprimer_fiche" to "oui",
         "voir_fiche_gagnant" to "oui",
         "barecode" to "non",
