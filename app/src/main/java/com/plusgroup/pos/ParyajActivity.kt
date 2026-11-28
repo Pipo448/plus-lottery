@@ -81,6 +81,12 @@ class ParyajActivity : BaseActivity() {
     )
 
     private val slip = mutableListOf<Sel>()
+    /** Match ki an dirèk (pou mesaj "8 s" la lè n ap vann yon pari live) */
+    private val liveIds = HashSet<String>()
+    /** Rafrechi live: lis match live yo + fenèt mache yon match live — chak 10 s */
+    private val liveHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var liveTick: Runnable? = null
+    private var marketsOpen = false
     private var info: JsonObject? = null
     private var lastEvents: JsonArray = JsonArray()
     private var tab = 0
@@ -255,6 +261,7 @@ class ParyajActivity : BaseActivity() {
             5 -> renderVirtual(reload = true)
         }
         if (i != 5) stopVgTicker()
+        if (i != 1) stopLiveTicker()
     }
 
     private fun loading() {
@@ -319,6 +326,34 @@ class ParyajActivity : BaseActivity() {
     }
 
     // ==================== MATCH ====================
+    private fun stopLiveTicker() { liveTick?.let { liveHandler.removeCallbacks(it) }; liveTick = null }
+    /** Onglè Live: skò + kòt mete ajou chak 10 s san ekran an pa sote (pozisyon scroll la kenbe) */
+    private fun startLiveTicker() {
+        stopLiveTicker()
+        val r = object : Runnable {
+            override fun run() {
+                if (tab != 1) { stopLiveTicker(); return }
+                if (!marketsOpen) {
+                    lifecycleScope.launch {
+                        try {
+                            val res = ApiClient.getService(applicationContext).paryeEvents(live = "1")
+                            if (res.isSuccessful && tab == 1 && !marketsOpen) {
+                                val y = scroll.scrollY
+                                lastEvents = arr(res.body(), "data") ?: JsonArray()
+                                lastEvents.forEach { el -> runCatching { el.asJsonObject }.getOrNull()?.let { o -> if (bool(o, "live")) str(o, "id")?.let { liveIds.add(it) } } }
+                                renderEvents()
+                                scroll.post { scroll.scrollTo(0, y) }
+                            }
+                        } catch (_: Exception) { /* n ap eseye ankò nan 10 s */ }
+                    }
+                }
+                liveHandler.postDelayed(this, 10_000)
+            }
+        }
+        liveTick = r
+        liveHandler.postDelayed(r, 10_000)
+    }
+
     private fun loadEvents(live: Boolean) {
         if (info == null) return
         loading()
@@ -330,7 +365,9 @@ class ParyajActivity : BaseActivity() {
                     return@launch
                 }
                 lastEvents = arr(res.body(), "data") ?: JsonArray()
+                lastEvents.forEach { el -> runCatching { el.asJsonObject }.getOrNull()?.let { o -> if (bool(o, "live")) str(o, "id")?.let { liveIds.add(it) } } }
                 renderEvents()
+                if (live) startLiveTicker() else stopLiveTicker()
             } catch (e: java.io.IOException) {
                 message("Pa gen koneksyon", "Verifye entènèt la epi eseye ankò.")
             } catch (e: Exception) {
@@ -481,7 +518,8 @@ class ParyajActivity : BaseActivity() {
         val live = bool(e, "live")
         val score = obj(e, "score")
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val time = if (live) "● LIVE" else whenText(str(e, "commenceAt"))
+        val clk = obj(e, "clock")?.let { str(it, "text") }?.takeIf { it.isNotBlank() }
+        val time = if (live) (if (clk != null) "● LIVE · $clk" else "● LIVE") else whenText(str(e, "commenceAt"))
         top.addView(text(if (tag != null) "$time  ·  $tag" else time, 12f, if (live) RED else MUTED, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(0, weight = 1f))
         if (live && score != null) top.addView(text("${num(score, "home").toInt()} - ${num(score, "away").toInt()}", 14f, RED, true))
         c.addView(top)
@@ -932,7 +970,7 @@ class ParyajActivity : BaseActivity() {
         }
     }
 
-    override fun onDestroy() { stopVgTicker(); super.onDestroy() }
+    override fun onDestroy() { stopVgTicker(); stopLiveTicker(); super.onDestroy() }
 
     // ==================== KÒD PATAJ (sql/048) ====================
     /** Kliyan an bay kòd pataj yon lòt pari → menm chwa yo monte sou tikè a ak kòt aktyèl yo. */
@@ -1047,15 +1085,16 @@ class ParyajActivity : BaseActivity() {
         }
     }
 
-    private fun showMarketsDialog(e: JsonObject) {
-        val id = str(e, "id") ?: return
-        val home = str(e, "home") ?: ""
-        val away = str(e, "away") ?: ""
+    private fun showMarketsDialog(e0: JsonObject) {
+        val id = str(e0, "id") ?: return
+        val home = str(e0, "home") ?: ""
+        val away = str(e0, "away") ?: ""
         val evLabel = "$home - $away"
-        val start = str(e, "commenceAt")
-        val m = obj(e, "markets") ?: JsonObject()
+        val start = str(e0, "commenceAt")
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(4), dp(12), dp(8)) }
         var dialog: AlertDialog? = null
+        var e = e0
+        var m = obj(e, "markets") ?: JsonObject()
 
         fun opt(top: String, odds: Double, make: () -> Sel): Triple<String, Double, () -> Sel> = Triple(top, odds, make)
         fun section(title: String) {
@@ -1072,6 +1111,30 @@ class ParyajActivity : BaseActivity() {
             }
             body.addView(row)
         }
+
+        fun build() {
+        body.removeAllViews()
+        if (bool(e, "live")) liveIds.add(id)
+        // MATCH LIVE: skò + revèy + minit arè abit la anonse
+        val score = obj(e, "score")
+        if (bool(e, "live") && score != null) {
+            val bar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = round(NAVY, 12); setPadding(dp(12), dp(8), dp(12), dp(8))
+            }
+            bar.addView(text("${num(score, "home").toInt()} : ${num(score, "away").toInt()}", 20f, Color.WHITE, true))
+            val clk = obj(e, "clock")
+            str(clk, "text")?.takeIf { it.isNotBlank() }?.let { bar.addView(text("   $it", 14f, 0xFF7EE2A8.toInt(), true)) }
+            val added = num(clk, "added", 0.0).toInt()
+            if (added > 0) bar.addView(text("   +$added min", 13f, GOLD, true))
+            body.addView(bar, lp(top = 6))
+        }
+        when (str(e, "suspendReason")) {
+            "late" -> "🔒 Pari live fèmen apre 88yèm minit match la."
+            "noscore" -> "🔒 Skò live la poko konfime pou match sa a: pari live yo bloke pou kounye a."
+            "score" -> "🔒 Skò a sot chanje: kòt yo bloke pandan n ap tann nouvo kòt yo."
+            else -> null
+        }?.let { body.addView(text(Lang.tr(it), 13f, RED, true).apply { setPadding(0, dp(8), 0, 0) }) }
 
         obj(m, "h2h")?.let { h ->
             section("Rezilta final (1X2)")
@@ -1129,6 +1192,25 @@ class ParyajActivity : BaseActivity() {
                 opt("Non", num(b, "no")) { Sel(id, "btts", "no", null, num(b, "no"), "Tou de ekip make: Non", evLabel, start) },
             )
         }
+        // KÒNE (gwo chanpyona yo, avan match la kòmanse)
+        arr(m, "corners")?.takeIf { it.size() > 0 }?.let { arr ->
+            section("Total kòne")
+            for (el in arr) {
+                val l = el.asJsonObject
+                val p = num(l, "point")
+                val ps = fmtPoint(p)
+                rowOf(
+                    opt("Plis $ps", num(l, "over")) { Sel(id, "corners", "over", p, num(l, "over"), "Kòne: Plis $ps", evLabel, start) },
+                    opt("Mwens $ps", num(l, "under")) { Sel(id, "corners", "under", p, num(l, "under"), "Kòne: Mwens $ps", evLabel, start) },
+                )
+            }
+        }
+        body.addView(text(Lang.tr("Sèl tan regleman an konte (90 min + tan ajoute). Prolongasyon ak tirè osb pa konte."), 12f, MUTED).apply { setPadding(0, dp(12), 0, 0) })
+        if ((arr(m, "corners")?.size() ?: 0) > 0) {
+            body.addView(text(Lang.tr("Kòne: si match la ale nan prolongasyon, pari kòne yo pèdi — eksepte \"Mwens\" si total kòne a, menm ak prolongasyon an, rete anba liy lan."), 12f, MUTED).apply { setPadding(0, dp(6), 0, 0) })
+        }
+        }
+        build()
 
         val sv = ScrollView(this).apply { addView(body) }
         // Tout laj ak tout wotè ekran an (menm dimansyon ak lis match yo), pa yon ti fenèt nan mitan
@@ -1142,6 +1224,24 @@ class ParyajActivity : BaseActivity() {
             .setBackgroundInsetBottom(0)
             .show()
         dialog?.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        // Match live: rechaje skò + kòt chak 10 s pandan fenèt la louvri
+        marketsOpen = true
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        val tick = object : Runnable {
+            override fun run() {
+                if (dialog?.isShowing != true) return
+                lifecycleScope.launch {
+                    try {
+                        val res = ApiClient.getService(applicationContext).paryeEvent(id)
+                        val ne = if (res.isSuccessful) obj(res.body(), "data") else null
+                        if (ne != null && dialog?.isShowing == true) { e = ne; m = obj(ne, "markets") ?: JsonObject(); build() }
+                    } catch (_: Exception) { /* n ap eseye ankò */ }
+                }
+                h.postDelayed(this, 10_000)
+            }
+        }
+        if (bool(e0, "live")) h.postDelayed(tick, 10_000)
+        dialog?.setOnDismissListener { h.removeCallbacks(tick); marketsOpen = false }
     }
 
     private fun fmtPoint(p: Double): String =
@@ -1275,8 +1375,13 @@ class ParyajActivity : BaseActivity() {
                 }
                 (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(et.windowToken, 0)
                 btn.isEnabled = false
+                val label = btn.text
+                // Pari live: sèvè a tann 8 s pou verifye skò a anvan l aksepte l
+                if (slip.any { it.eventId in liveIds }) { tvMsg.text = Lang.tr("Ap verifye pari live la (8 s)…"); tvMsg.setTextColor(MUTED); tvMsg.visibility = View.VISIBLE; btn.text = "…" }
                 sell(stake) { ok, msg, changed ->
                     btn.isEnabled = true
+                    btn.text = label
+                    tvMsg.setTextColor(RED)
                     if (ok) {
                         dialog.dismiss()
                         if (tab <= 1) renderEvents()

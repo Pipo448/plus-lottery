@@ -149,6 +149,16 @@ object Lang {
 
     // ==================== Tradiksyon fransè ====================
     val FR: Map<String, String> = hashMapOf(
+        // ---- Parye Plis+: live, kòne, règ (v204) ----
+        "Total kòne" to "Total corners",
+        "Andikap" to "Handicap",
+        "Pari live fèmen apre 88yèm minit match la." to "Paris en direct fermés après la 88e minute du match.",
+        "🔒 Pari live fèmen apre 88yèm minit match la." to "🔒 Paris en direct fermés après la 88e minute du match.",
+        "🔒 Skò live la poko konfime pou match sa a: pari live yo bloke pou kounye a." to "🔒 Score en direct non confirmé pour ce match : paris en direct bloqués pour le moment.",
+        "🔒 Skò a sot chanje: kòt yo bloke pandan n ap tann nouvo kòt yo." to "🔒 Le score vient de changer : cotes bloquées en attendant les nouvelles cotes.",
+        "Ap verifye pari live la (8 s)…" to "Vérification du pari en direct (8 s)…",
+        "Sèl tan regleman an konte (90 min + tan ajoute). Prolongasyon ak tirè osb pa konte." to "Seul le temps réglementaire compte (90 min + temps additionnel). Prolongations et tirs au but non comptés.",
+        "Kòne: si match la ale nan prolongasyon, pari kòne yo pèdi — eksepte \"Mwens\" si total kòne a, menm ak prolongasyon an, rete anba liy lan." to "Corners : si le match va en prolongation, les paris corners sont perdus — sauf « Moins » si le total de corners, même avec la prolongation, reste sous la ligne.",
         // Akèy
         "Salut" to "Salut",
         "BALANCE" to "SOLDE",
