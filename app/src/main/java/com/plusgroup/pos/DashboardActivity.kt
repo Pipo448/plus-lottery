@@ -246,9 +246,10 @@ class DashboardActivity : BaseActivity() {
                 }
 
                 val names = draws.map { it.name!! }.toTypedArray()
+                val shown = draws.map { com.plusgroup.pos.util.DrawFlag.label(it.name, it.rd) }.toTypedArray()
                 MaterialAlertDialogBuilder(this@DashboardActivity)
                     .setTitle("Tiraj disponib (${draws.size})")
-                    .setItems(names) { _, which ->
+                    .setItems(shown) { _, which ->
                         val intent = Intent(this@DashboardActivity, NewFicheActivity::class.java)
                             .putExtra("PREFILL_DRAW_NAME", names[which])
                         startActivity(intent)

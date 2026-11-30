@@ -395,7 +395,7 @@ class NewFicheActivity : BaseActivity() {
             Toast.makeText(this, com.plusgroup.pos.util.Lang.tr("Pa gen tiraj ouvè kounye a"), Toast.LENGTH_SHORT).show()
             return
         }
-        val names = openDraws.map { (it.name ?: it.id) + if (it.rd == true) "  (RD)" else "" }.toTypedArray()
+        val names = openDraws.map { com.plusgroup.pos.util.DrawFlag.label(it.name ?: it.id, it.rd) }.toTypedArray()
         if (!TenantRules.doubleDraw) {
             // Mon compte → "Double tiraj" fèmen: yon sèl tiraj pa fich
             val current = openDraws.indexOfFirst { d -> selectedDraws.firstOrNull()?.id == d.id }
@@ -442,8 +442,8 @@ class NewFicheActivity : BaseActivity() {
     private fun onDrawsChanged() {
         binding.tvChwaziTiraj.text = when (selectedDraws.size) {
             0 -> "CHWAZI TIRAJ"
-            1 -> selectedDraws[0].name ?: "CHWAZI TIRAJ"
-            else -> "${selectedDraws.size} tiraj: " + selectedDraws.joinToString(", ") { it.name ?: "—" }
+            1 -> com.plusgroup.pos.util.DrawFlag.label(selectedDraws[0].name ?: "CHWAZI TIRAJ", selectedDraws[0].rd)
+            else -> "${selectedDraws.size} tiraj: " + selectedDraws.joinToString(", ") { com.plusgroup.pos.util.DrawFlag.label(it.name, it.rd) }
         }
         val label = drawsLabel()
         lines.forEach { it.drawName = label }

@@ -129,7 +129,7 @@ object DrawResultsSheet {
 
     private fun card(activity: AppCompatActivity, parent: ViewGroup, r: DrawResult): View {
         val c = ItemDrawResultBinding.inflate(LayoutInflater.from(activity), parent, false)
-        c.tvDrawName.text = r.name ?: "—"
+        c.tvDrawName.text = com.plusgroup.pos.util.DrawFlag.label(r.name, r.rd)
 
         val (label, color) = session(r)
         c.tvSession.text = label

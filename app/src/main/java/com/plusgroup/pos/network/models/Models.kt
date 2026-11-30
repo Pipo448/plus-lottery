@@ -351,6 +351,8 @@ data class DrawResult(
     val winningNumber1: String? = null,
     val winningNumber2: String? = null,
     val winningNumber3: String? = null,
+    /** Tiraj Repiblik Dominikèn → drapo 🇩🇴, sinon 🇺🇸 */
+    val rd: Boolean? = null,
 )
 
 /** Yon liy ki pa t vann paske boul la te rive nan limit li */
