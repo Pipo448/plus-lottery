@@ -58,8 +58,8 @@ class MainActivity : BaseActivity() {
 
     private fun setupPrinterUi() {
         val isSunmi = printerManager.printerType == PrinterManager.PrinterType.SUNMI_INTEGRATED
-        binding.btnChoosePrinter.visibility =
-            if (isSunmi) android.view.View.GONE else android.view.View.VISIBLE
+        // Bouton an toujou vizib: sou kèk SUNMI (V2s, Android 11+) se "InnerPrinter" Bluetooth la ki mache
+        binding.btnChoosePrinter.visibility = android.view.View.VISIBLE
 
         binding.tvPrinterStatus.text = if (isSunmi) {
             "Enprimant: SUNMI entegre — ap konekte..."
@@ -72,8 +72,10 @@ class MainActivity : BaseActivity() {
         printerManager.connect {
             runOnUiThread {
                 val ready = printerManager.isReady()
+                binding.btnChoosePrinter.visibility = android.view.View.VISIBLE
                 binding.tvPrinterStatus.text = if (ready) {
-                    "Enprimant: konekte ✅"
+                    if (printerManager.printerType == PrinterManager.PrinterType.SUNMI_INTEGRATED) "Enprimant: SUNMI entegre konekte ✅"
+                    else "Enprimant: konekte ✅" + (if (printerManager.isSunmi) " (InnerPrinter)" else "")
                 } else if (printerManager.printerType == PrinterManager.PrinterType.BLUETOOTH_EXTERNAL) {
                     "Enprimant: pa konekte.\n${printerManager.lastPrinterError ?: "chwazi youn pi ba a"}"
                 } else {
@@ -84,8 +86,14 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showBluetoothPrinterPicker() {
-        val devices = printerManager.getPairedBluetoothPrinters()
-        if (devices.isEmpty()) {
+        val all = try { printerManager.getPairedBluetoothPrinters() } catch (_: SecurityException) {
+            requestBluetoothPermissionsIfNeeded()
+            emptyList()
+        }
+        // Enprimant entegre SUNMI a ("InnerPrinter") toujou an tèt lis la
+        val inner = all.filter { it.address.equals(PrinterManager.SUNMI_INNER_MAC, true) || (it.name ?: "").contains("InnerPrinter", true) }
+        val devices = inner + (all - inner.toSet())
+        if (devices.isEmpty() && !printerManager.isSunmi) {
             Toast.makeText(
                 this,
                 com.plusgroup.pos.util.Lang.tr("Pa gen aparèy Bluetooth pè. Al nan Paramèt > Bluetooth pou pè enprimant ou anvan."),
@@ -94,10 +102,21 @@ class MainActivity : BaseActivity() {
             return
         }
 
-        val names = devices.map { it.name ?: it.address }.toTypedArray()
+        val names = devices.map { d ->
+            if (inner.contains(d)) "🖨️ Enprimant entegre SUNMI (${d.name ?: "InnerPrinter"})" else (d.name ?: d.address)
+        }.toMutableList()
+        // Sou yon SUNMI: opsyon pou retounen sou sèvis entegre a
+        val withService = printerManager.isSunmi
+        if (withService) names.add("⚙️ Sèvis SUNMI entegre (otomatik)")
         AlertDialog.Builder(this)
             .setTitle(com.plusgroup.pos.util.Lang.tr("Chwazi enprimant Bluetooth"))
             .setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, names)) { _, which ->
+                if (withService && which == devices.size) {
+                    printerManager.useSunmiService()
+                    setupPrinterUi()
+                    connectPrinter()
+                    return@setAdapter
+                }
                 val selected = devices[which]
                 Toast.makeText(this, "Ap konekte ak ${selected.name}...", Toast.LENGTH_SHORT).show()
                 Thread {

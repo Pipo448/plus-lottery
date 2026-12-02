@@ -1,2 +1,3 @@
-• Fich bolèt yo: par defo yo enprime sou 2 KOLÒN (BOULE / MISE), menm fòma pou tout bolèt — esè oswa non. Ou ka retire sa nan Paramèt.
-• Si yon bolèt pa gen lang fich chwazi, fich la soti an fransè.
+• Enprimant entegre SUNMI (V2s, Android 11/12): app la konekte sou li kounye a. Si sèvis entegre a pa reponn, li pase pou kont li sou "InnerPrinter" (Bluetooth entegre a).
+• Paj Enprimant: bouton "Chwazi enprimant" toujou la — "Enprimant entegre SUNMI (InnerPrinter)" an tèt lis la, ak opsyon pou retounen sou sèvis SUNMI otomatik la.
+• Drapo devan chak tiraj: 🇩🇴 tiraj Repiblik Dominikèn, 🇺🇸 tiraj Etazini yo.

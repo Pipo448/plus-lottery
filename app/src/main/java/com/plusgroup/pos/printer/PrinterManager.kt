@@ -33,7 +33,17 @@ class PrinterManager(private val context: Context) {
         // Resi Bluetooth yo enprime nan lòd yo te voye a, youn apre lòt
         private val btQueue = java.util.concurrent.Executors.newSingleThreadExecutor()
         private const val KEY_PRINTER_MAC = "printer_mac"
+        /** Ajan an chwazi yon enprimant Bluetooth sou yon SUNMI (egz. "InnerPrinter") → itilize Bluetooth */
+        private const val KEY_FORCE_BT = "printer_force_bt"
+        /** Adrès vityèl enprimant entegre SUNMI a lè l parèt kòm aparèy Bluetooth ("InnerPrinter") */
+        const val SUNMI_INNER_MAC = "00:11:22:33:44:55"
+        /** Sèvis SUNMI a pa reponn sou aparèy sa a → nou pase sou Bluetooth InnerPrinter otomatikman */
+        @Volatile private var sunmiFailed = false
     }
+
+    /** true → enprime ak sèvis SUNMI a; false → Bluetooth (ekstèn OSWA InnerPrinter SUNMI a) */
+    private val useSunmi: Boolean
+        get() = isSunmiDevice && !sunmiFailed && !prefs.getBoolean(KEY_FORCE_BT, false)
 
     private val sunmiHelper: SunmiPrinterHelper?
         get() = sharedSunmi
@@ -53,7 +63,10 @@ class PrinterManager(private val context: Context) {
     }
 
     val printerType: PrinterType
-        get() = if (isSunmiDevice) PrinterType.SUNMI_INTEGRATED else PrinterType.BLUETOOTH_EXTERNAL
+        get() = if (useSunmi) PrinterType.SUNMI_INTEGRATED else PrinterType.BLUETOOTH_EXTERNAL
+
+    /** Aparèy la se yon SUNMI (menm si l ap enprime pa Bluetooth InnerPrinter) */
+    val isSunmi: Boolean get() = isSunmiDevice
 
     // Dènye mesaj erè Bluetooth la — pèmèt MainActivity montre l dirèkteman
     // sou ekran an (Toast), san bezwen Logcat/kab USB.
@@ -64,12 +77,24 @@ class PrinterManager(private val context: Context) {
             } else null
 
     fun connect(onReady: (() -> Unit)? = null) {
-        if (isSunmiDevice) {
+        if (useSunmi) {
             val helper = sharedSunmi ?: synchronized(btLock) {
                 sharedSunmi ?: SunmiPrinterHelper(context.applicationContext).also { sharedSunmi = it }
             }
-            helper.connect(onReady)
-        } else {
+            helper.connect {
+                if (helper.isConnected) onReady?.invoke()
+                else {
+                    // Sèvis entegre a pa reponn (kèk SUNMI V2s / Android 11+) → enprimant entegre a
+                    // toujou disponib kòm aparèy Bluetooth "InnerPrinter": nou konekte sou li.
+                    sunmiFailed = true
+                    connectBluetooth(onReady)
+                }
+            }
+        } else connectBluetooth(onReady)
+    }
+
+    private fun connectBluetooth(onReady: (() -> Unit)?) {
+        run {
             // Deja konekte → pa re-konekte (sa te pran plizyè segonn chak fich)
             if (bluetoothHelper.isConnected) {
                 onReady?.invoke()
@@ -77,7 +102,9 @@ class PrinterManager(private val context: Context) {
             }
             // Konekte ak dènye enprimant itilizatè a te chwazi a (si genyen).
             // Si pa gen okenn anrejistre, `isReady()` ap fo.
-            val savedAddress = getSavedPrinterAddress()
+            val savedAddress = getSavedPrinterAddress() ?: if (isSunmiDevice) findInnerPrinter()?.address?.also {
+                prefs.edit().putString(KEY_PRINTER_MAC, it).apply()
+            } else null
             if (savedAddress != null) {
                 Thread {
                     synchronized(btLock) {
@@ -111,12 +138,12 @@ class PrinterManager(private val context: Context) {
     }
 
     fun isReady(): Boolean {
-        return if (isSunmiDevice) sunmiHelper?.isConnected == true
+        return if (useSunmi) sunmiHelper?.isConnected == true
         else bluetoothHelper.isConnected
     }
 
     fun printTestReceipt() {
-        if (isSunmiDevice) sunmiHelper?.printTestReceipt()
+        if (useSunmi) sunmiHelper?.printTestReceipt()
         else runBluetooth { bluetoothHelper.printTestReceipt() }
     }
 
@@ -128,7 +155,7 @@ class PrinterManager(private val context: Context) {
         betAmount: String,
         footerMessage: String,
     ) {
-        if (isSunmiDevice) {
+        if (useSunmi) {
             sunmiHelper?.printTicketReceipt(companyName, drawName, ticketNumber, numbers, betAmount, footerMessage)
         } else {
             runBluetooth { bluetoothHelper.printTicketReceipt(companyName, drawName, ticketNumber, numbers, betAmount, footerMessage) }
@@ -160,7 +187,7 @@ class PrinterManager(private val context: Context) {
         val logo = try { TenantBranding.logoForPrint(context) } catch (_: Exception) { null }
         // Paramèt → "Resi an 2 kolòn" (chwa ajan an sou aparèy sa a)
         val columns = com.plusgroup.pos.util.PrintPrefs.columns(context)
-        if (isSunmiDevice) {
+        if (useSunmi) {
             sunmiHelper?.printFicheReceipt(
                 companyName, promoLine, phone, vendeur, dateTimeText, ficheNumber,
                 drawName, drawTotal, lines, grandTotal, footerMessage, qrData, logo, sections, columns,
@@ -195,7 +222,7 @@ class PrinterManager(private val context: Context) {
         val agent = agent.replace("·", "-")
         // Menm logo ak fich yo (Mon compte → Paramètres)
         val logo = try { TenantBranding.logoForPrint(context) } catch (_: Exception) { null }
-        if (isSunmiDevice) {
+        if (useSunmi) {
             sunmiHelper?.printReportReceipt(
                 companyName, branchCode, phone, reportTitle, headerLines, bodyFields, footerFields, agent, logo,
             )
@@ -213,7 +240,7 @@ class PrinterManager(private val context: Context) {
         val r = receipt.copy(agent = receipt.agent.replace("·", "-"))
         // Franchiz: pa enprime logo antrepriz la
         val logo = if (r.franchise) null else try { TenantBranding.logoForPrint(context) } catch (_: Exception) { null }
-        if (isSunmiDevice) sunmiHelper?.printParyajReceipt(r, logo)
+        if (useSunmi) sunmiHelper?.printParyajReceipt(r, logo)
         else runBluetooth { bluetoothHelper.printParyajReceipt(r, logo) }
     }
 
@@ -223,8 +250,23 @@ class PrinterManager(private val context: Context) {
 
     fun selectBluetoothPrinter(device: BluetoothDevice): Boolean {
         val macAddress = device.address
-        prefs.edit().putString(KEY_PRINTER_MAC, macAddress).apply()
-        return bluetoothHelper.connect(device)
+        // Sou yon SUNMI, chwa Bluetooth la (InnerPrinter oswa yon lòt) ranplase sèvis entegre a
+        prefs.edit().putString(KEY_PRINTER_MAC, macAddress).putBoolean(KEY_FORCE_BT, isSunmiDevice).apply()
+        return synchronized(btLock) { bluetoothHelper.disconnect(); bluetoothHelper.connect(device) }
+    }
+
+    /** Enprimant entegre SUNMI a jan l parèt nan lis Bluetooth la ("InnerPrinter", 00:11:22:33:44:55) */
+    fun findInnerPrinter(): BluetoothDevice? = try {
+        bluetoothHelper.getPairedDevices().firstOrNull {
+            it.address.equals(SUNMI_INNER_MAC, ignoreCase = true) || (it.name ?: "").contains("InnerPrinter", ignoreCase = true)
+        }
+    } catch (_: SecurityException) { null }
+
+    /** Retounen sou sèvis entegre SUNMI a (anile chwa Bluetooth la) */
+    fun useSunmiService() {
+        prefs.edit().remove(KEY_FORCE_BT).remove(KEY_PRINTER_MAC).apply()
+        sunmiFailed = false
+        synchronized(btLock) { bluetoothHelper.disconnect() }
     }
 
     fun getSavedPrinterAddress(): String? = prefs.getString(KEY_PRINTER_MAC, null)
