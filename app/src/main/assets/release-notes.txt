@@ -1,3 +1,4 @@
-• Enprimant entegre SUNMI (V2s, Android 11/12): app la konekte sou li kounye a. Si sèvis entegre a pa reponn, li pase pou kont li sou "InnerPrinter" (Bluetooth entegre a).
-• Paj Enprimant: bouton "Chwazi enprimant" toujou la — "Enprimant entegre SUNMI (InnerPrinter)" an tèt lis la, ak opsyon pou retounen sou sèvis SUNMI otomatik la.
-• Drapo devan chak tiraj: 🇩🇴 tiraj Repiblik Dominikèn, 🇺🇸 tiraj Etazini yo.
+• Nouvo fich: lè klavye a louvri, panèl anba a vin piti (total la parèt piti bò kote tiraj la) epi lis boul yo pran plas la — ajan an wè boul li fèk antre yo.
+• Lis boul yo desann pou kont li sou DÈNYE boul ki antre a.
+• Enprimant entegre SUNMI (V2s, Android 11/12): konekte otomatikman, oswa chwazi "InnerPrinter" nan paj Enprimant lan.
+• Drapo devan chak tiraj: 🇩🇴 Repiblik Dominikèn, 🇺🇸 Etazini.

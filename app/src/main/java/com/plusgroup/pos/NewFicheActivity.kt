@@ -125,6 +125,7 @@ class NewFicheActivity : BaseActivity() {
         }
 
         binding.btnBack.setOnClickListener { finish() }
+        setupKeyboardCompactMode()
 
         // Prepare enprimant lan ak enfòmasyon fich la DEPI ekran an louvri,
         // konsa lè ajan an peze ENPRIME, resi a soti touswit apre vant lan.
@@ -1339,6 +1340,45 @@ class NewFicheActivity : BaseActivity() {
             }
         }
         updateAutoRow()
+        // Dènye boul ki antre a toujou vizib (sitou lè klavye a louvri)
+        scrollLinesToEnd()
+    }
+
+    // ==================== KLAVYE LOUVRI → PANÈL KONPAK ====================
+    // Lè klavye a louvri, panèl anba a vin piti (ba kolòn yo, manch lan, gwo "Total" la ak etikèt
+    // "Tiraj" la kache; total la parèt piti sou menm liy ak tiraj la) epi lis boul yo pran plas sa a.
+    // Chak fwa yon boul antre, lis la desann pou kont li sou DÈNYE boul la → ajan an toujou wè l.
+    private var compact = false
+
+    private fun setupKeyboardCompactMode() {
+        val root = binding.root
+        val frame = android.graphics.Rect()
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            root.getWindowVisibleDisplayFrame(frame)
+            val screen = root.rootView.height
+            val keyboardOpen = screen > 0 && (screen - frame.bottom) > screen * 0.15
+            if (keyboardOpen != compact) setCompact(keyboardOpen)
+        }
+    }
+
+    private fun setCompact(on: Boolean) {
+        compact = on
+        val gone = if (on) View.GONE else View.VISIBLE
+        binding.llColumnsBar.visibility = gone
+        binding.vSheetHandle.visibility = gone
+        binding.tvTotal.visibility = gone
+        binding.tvDrawBadge.visibility = gone
+        binding.tvDrawLabel.visibility = gone
+        binding.tvTotalMini.visibility = if (on) View.VISIBLE else View.GONE
+        binding.llDrawRow.setPadding(0, 0, 0, if (on) dp(6) else dp(10))
+        binding.tvChwaziTiraj.textSize = if (on) 17f else 20f
+        refreshTotal()
+        scrollLinesToEnd()
+    }
+
+    /** Desann lis la sou dènye boul ki antre a */
+    private fun scrollLinesToEnd() {
+        binding.svLines.post { binding.svLines.fullScroll(View.FOCUS_DOWN) }
     }
 
     private fun refreshTotal() {
@@ -1351,6 +1391,7 @@ class NewFicheActivity : BaseActivity() {
         } else {
             "Total: ${moneyFormat.format(total)}$free"
         }
+        binding.tvTotalMini.text = moneyFormat.format(if (n > 1) total * n else total)
     }
 
     // ==================== SOUMÈT + ENPRIME (AN PARALÈL) ====================
