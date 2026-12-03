@@ -46,7 +46,10 @@ object ApiClient {
                 if (!token.isNullOrEmpty()) {
                     request.header("Authorization", "Bearer $token")
                 }
-                chain.proceed(request.build())
+                val resp = chain.proceed(request.build())
+                // Lè sèvè a → dekalaj pou resi yo ak tiraj yo (pa fè konfyans lè telefòn nan)
+                com.plusgroup.pos.util.ServerClock.syncFromHttpDate(resp.headers.getDate("Date"))
+                resp
             }
 
             val logging = HttpLoggingInterceptor().apply {

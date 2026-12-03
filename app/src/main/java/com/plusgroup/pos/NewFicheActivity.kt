@@ -126,6 +126,16 @@ class NewFicheActivity : BaseActivity() {
 
         binding.btnBack.setOnClickListener { finish() }
         setupKeyboardCompactMode()
+        // Lè POS la move (pa egzanp 6 è an avans)? Resi yo itilize lè SÈVÈ A kanmenm, men nou avèti ajan an.
+        binding.root.postDelayed({
+            val drift = com.plusgroup.pos.util.ServerClock.driftMinutes()
+            if (com.plusgroup.pos.util.ServerClock.synced && kotlin.math.abs(drift) >= 5 && !isFinishing) {
+                val h = kotlin.math.abs(drift) / 60; val m = kotlin.math.abs(drift) % 60
+                android.widget.Toast.makeText(this,
+                    "⚠️ Lè POS la pa bon (diferans ${if (h > 0) "${h}è " else ""}${m}min). Fich yo ap itilize lè sèvè a — korije lè ak zòn (Ayiti) nan Paramèt telefòn nan.",
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+        }, 4000)
 
         // Prepare enprimant lan ak enfòmasyon fich la DEPI ekran an louvri,
         // konsa lè ajan an peze ENPRIME, resi a soti touswit apre vant lan.
@@ -1202,8 +1212,9 @@ class NewFicheActivity : BaseActivity() {
             )
         }
 
-        val dateFormat = java.text.SimpleDateFormat("dd/MMM/yyyy hh:mm a", java.util.Locale.US)
-        val dateTimeText = dateFormat.format(java.util.Date())
+        // Lè vant lan jan SÈVÈ A anrejistre l (lè Ayiti) — pa lè telefòn nan, ki ka move
+        val dateTimeText = result.soldAt?.let { com.plusgroup.pos.util.Dates.receipt(it) }?.takeIf { it != "—" }
+            ?: com.plusgroup.pos.util.Dates.format(com.plusgroup.pos.util.ServerClock.now(), "dd/MMM/yyyy hh:mm a")
 
         // Resi a enprime SA BACKEND LAN ANREJISTRE (pa sa ki te sou ekran an)
         val printLines: List<Triple<String, String, String>> = soldLines.map { toPrint(it) }
@@ -1456,7 +1467,8 @@ class NewFicheActivity : BaseActivity() {
                     pendingSignature = null
 
                     lastSold = result
-                    lastSoldAt = java.text.SimpleDateFormat("dd/MMM/yyyy hh:mm a", java.util.Locale.US).format(java.util.Date())
+                    lastSoldAt = result.soldAt?.let { com.plusgroup.pos.util.Dates.receipt(it) }?.takeIf { it != "—" }
+                        ?: com.plusgroup.pos.util.Dates.format(com.plusgroup.pos.util.ServerClock.now(), "dd/MMM/yyyy hh:mm a")
                     printCurrentFiche(result)
                     val freeCount = result.lines.orEmpty()
                         .filter { com.plusgroup.pos.util.FreeMariage.isFree(it.gameType) }

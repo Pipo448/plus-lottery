@@ -28,7 +28,7 @@ object DataCache {
     /** Tiraj ki toujou ouvè (lè fèmen yo poko pase, lè Ayiti). */
     fun openDraws(): List<Draw> {
         if (System.currentTimeMillis() - loadedAt > MAX_AGE_MS) return emptyList()
-        val now = SimpleDateFormat("HH:mm:ss", Locale.US).apply { timeZone = haiti }.format(Date())
+        val now = SimpleDateFormat("HH:mm:ss", Locale.US).apply { timeZone = haiti }.format(ServerClock.now())
         return draws.filter { d ->
             val close = d.closeTime ?: return@filter true
             val open = d.openTime

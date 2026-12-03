@@ -49,7 +49,7 @@ object FicheDraft {
         }
     }
 
-    private fun today(): String = Dates.format(java.util.Date(), "yyyy-MM-dd")
+    private fun today(): String = Dates.format(ServerClock.now(), "yyyy-MM-dd")
 
     fun save(ctx: Context, owner: String?, drawIds: List<String>, gameId: String?, lines: List<Line>, boul: String, montant: String) {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

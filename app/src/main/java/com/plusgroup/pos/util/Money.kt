@@ -26,8 +26,19 @@ object Money {
 
     /**
      * Tèks pou enprimant tèmik: tout kalite espas espesyal → espas nòmal,
-     * tirè/apostwòf "bèl" → ASCII. (Aksan yo rete: enprimant yo jere Latin-1.)
+     * tirè/apostwòf "bèl" → ASCII, epi AKSAN YO RETIRE (é → e, ç → c, ò → o…).
+     * Poukisa: anpil enprimant (SUNMI InnerPrinter, enprimant Bluetooth chinwa) rete sou
+     * kodpaj GBK: "gagné" te soti "gagn茅", "Merçi" → "Mer彝i". An ASCII, tout enprimant li l byen.
      */
+    /** "gagné Merçi Ayiti 🇭🇹" → "gagne Merci Ayiti " — sèlman karaktè ASCII enprimant yo konnen */
+    private val MARKS = Regex("\\p{Mn}+")
+    fun asciiOnly(text: String): String {
+        val base = MARKS.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "")
+        val sb = StringBuilder(base.length)
+        for (ch in base) sb.append(if (ch.code in 0x20..0x7E || ch == '\n') ch else if (Character.isSurrogate(ch)) "" else ' ')
+        return sb.toString()
+    }
+
     fun printable(text: String): String {
         if (text.isEmpty()) return text
         val sb = StringBuilder(text.length)
@@ -41,10 +52,14 @@ object Money {
                     '“', '”' -> '"'
                     '…' -> "..."
                     '→' -> "->"
+                    '×' -> "x"
+                    '«', '»' -> '"'
+                    'œ' -> "oe"
+                    'Œ' -> "OE"
                     else -> ch
                 }
             )
         }
-        return sb.toString()
+        return asciiOnly(sb.toString())
     }
 }

@@ -939,7 +939,7 @@ class ParyajActivity : BaseActivity() {
                 phone = TenantBranding.phone.orEmpty(),
                 agent = TenantBranding.vendeur ?: "—",
                 code = str(d, "code") ?: "—",
-                dateText = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US).format(Date()),
+                dateText = com.plusgroup.pos.util.Dates.format(com.plusgroup.pos.util.ServerClock.now(), "dd/MM/yyyy hh:mm a"),
                 typeText = "JWET VITYEL",
                 selections = lines.mapIndexed { i, el ->
                     val l = el.asJsonObject
@@ -1486,7 +1486,7 @@ class ParyajActivity : BaseActivity() {
             val vendeur = TenantBranding.vendeur ?: "—"
             val phone = TenantBranding.phone.orEmpty()
             val code = str(d, "code") ?: "—"
-            val dt = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US).format(Date())
+            val dt = com.plusgroup.pos.util.Dates.format(com.plusgroup.pos.util.ServerClock.now(), "dd/MM/yyyy hh:mm a")
             val sels = arr(d, "selections") ?: JsonArray()
             val receipt = ParyajReceipt(
                 franchise = franchise(),

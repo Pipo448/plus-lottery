@@ -1,3 +1,6 @@
+• Dat ak lè sou fich enprime a: kounye a se lè SÈVÈ a ki enprime (pa lè telefòn nan). Menm si lè POS la pa bon, fich la soti ak bon dat la.
+• Avètisman: si lè POS la twò lwen lè sèvè a, yon mesaj parèt pou ajan an ranje l (Paramèt → Dat ak lè → otomatik, zòn Ayiti).
+• Enpresyon: lèt ak aksan (é, ç, è…) pa parèt an karaktè chinwa ankò.
 • Nouvo fich: lè klavye a louvri, panèl anba a vin piti (total la parèt piti bò kote tiraj la) epi lis boul yo pran plas la — ajan an wè boul li fèk antre yo.
 • Lis boul yo desann pou kont li sou DÈNYE boul ki antre a.
 • Enprimant entegre SUNMI (V2s, Android 11/12): konekte otomatikman, oswa chwazi "InnerPrinter" nan paj Enprimant lan.
