@@ -53,6 +53,9 @@ import java.util.UUID
  *  Yon sèl chwa pa match. Si kòt yo chanje anvan VANN, sèvè a voye nouvo kòt yo
  *  (409 ODDS_CHANGED) → ajan an wè yo epi konfime ankò.
  */
+/** Lis match an dirèk yo: chak 30 s (+0–5 s) olye 10 s — mwens chaj sou sèvè a lè gen anpil POS */
+private const val LIVE_LIST_MS = 30_000L
+
 class ParyajActivity : BaseActivity() {
 
     companion object {
@@ -344,14 +347,14 @@ class ParyajActivity : BaseActivity() {
                                 renderEvents()
                                 scroll.post { scroll.scrollTo(0, y) }
                             }
-                        } catch (_: Exception) { /* n ap eseye ankò nan 10 s */ }
+                        } catch (_: Exception) { /* n ap eseye ankò pita */ }
                     }
                 }
-                liveHandler.postDelayed(this, 10_000)
+                liveHandler.postDelayed(this, LIVE_LIST_MS + (Math.random() * 5000).toLong())
             }
         }
         liveTick = r
-        liveHandler.postDelayed(r, 10_000)
+        liveHandler.postDelayed(r, LIVE_LIST_MS)
     }
 
     private fun loadEvents(live: Boolean) {
@@ -622,7 +625,10 @@ class ParyajActivity : BaseActivity() {
             override fun run() {
                 if (tab != 5) return
                 updateVgStatus()
-                if (System.currentTimeMillis() - vgLoadedAt > 5000) loadVgState()
+                // Pa mande sèvè a chak 5 s ankò: POS la konte tan an li menm, epi li
+                // mande sèlman lè yon bagay chanje (paryaj fèmen / tiraj) + yon ti reta
+                // diferan pou chak POS, pou 4000 machin pa frape sèvè a nan menm segonn nan.
+                if (vgNow() >= vgNextAt) loadVgState()
                 vgHandler.postDelayed(this, 1000)
             }
         }
@@ -630,8 +636,34 @@ class ParyajActivity : BaseActivity() {
         vgHandler.postDelayed(r, 1000)
     }
 
+    private var vgNextAt = 0L                                    // lè sèvè (ms) pou pwochen chajman
+    private val vgJitter = (Math.random() * 4000).toLong()       // chak POS gen pwòp reta pa l (0–4 s)
+    private var vgFollowUp = 0                                   // chajman siplemantè apre yon tiraj
+    private var vgNextIsEvent = false                            // pwochen chajman an se yon evènman (fèmen/tiraj)?
+
+    /** Kilè pou mande sèvè a ankò: pwochen evènman an (fèmen / tiraj), oswa 60 s maks. */
+    private fun planNextVgLoad() {
+        val now = vgNow()
+        val g = vgCur()
+        var next = now + 60_000
+        var isEvent = false
+        if (g != null) {
+            val b = obj(g, "betting")
+            listOf(iso(str(b, "closesAt")), iso(str(b, "drawAt"))).filter { it > now }.minOrNull()?.let { if (it + 1500 < next) { next = it + 1500; isEvent = true } }
+            // Avyon an ap vole: pwen kote l ap tonbe a poko konnen → tcheke chak 5 s pandan vòl la sèlman
+            val fl = obj(g, "flying")
+            if (vgGame == "crash" && fl != null && iso(str(fl, "drawAt")) in 1..now) next = minOf(next, now + 5000)
+        }
+        // Rezilta tiraj la ka pran kèk segonn pou parèt: 2 ti tcheke apre chak evènman
+        if (vgFollowUp > 0 && now + 8000 < next) { vgFollowUp--; next = now + 8000; isEvent = false }
+        vgNextIsEvent = isEvent
+        vgNextAt = next + vgJitter
+    }
+
     private fun loadVgState(after: (() -> Unit)? = null) {
+        val wasEvent = vgNextIsEvent && vgNow() >= vgNextAt
         vgLoadedAt = System.currentTimeMillis()
+        vgNextAt = Long.MAX_VALUE // pa relanse pandan demann lan ap fèt
         lifecycleScope.launch {
             try {
                 val res = ApiClient.getService(applicationContext).vgState()
@@ -642,6 +674,8 @@ class ParyajActivity : BaseActivity() {
                     if (st > 0) vgOffset = st - System.currentTimeMillis()
                 }
             } catch (_: Exception) { }
+            if (wasEvent) vgFollowUp = 2
+            planNextVgLoad()
             updateVgStatus()
             after?.invoke()
         }
@@ -690,7 +724,7 @@ class ParyajActivity : BaseActivity() {
         gList.forEachIndexed { i, (k, l) ->
             val on = k == vgGame
             gRow.addView(button(l, if (on) GOLD else NAVY, if (on) INK else Color.WHITE) {
-                if (vgGame != k) { vgGame = k; vgLines.clear(); vgType = when (k) { "roulette" -> "n"; "crash" -> "auto"; else -> "pick" }; vgReq = UUID.randomUUID().toString(); renderVirtual() }
+                if (vgGame != k) { vgGame = k; vgNextAt = 0; vgLines.clear(); vgType = when (k) { "roulette" -> "n"; "crash" -> "auto"; else -> "pick" }; vgReq = UUID.randomUUID().toString(); renderVirtual() }
             }, lp(0, weight = 1f, end = if (i < gList.size - 1) 6 else 0))
         }
         content.addView(gRow)

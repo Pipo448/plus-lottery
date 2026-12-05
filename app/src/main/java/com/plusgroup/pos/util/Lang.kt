@@ -251,6 +251,7 @@ object Lang {
         "Nouvo mizajou disponib" to "Nouvelle mise à jour disponible",
         "TELECHAJE" to "TÉLÉCHARGER",
         "METE AJOU" to "METTRE À JOUR",
+        "Vèsyon" to "Version",
         "Met aplikasyon an ajou." to "Mettez l'application à jour.",
         "Met aplikasyon an ajou pou w kontinye vann." to "Mettez l'application à jour pour continuer à vendre.",
         "Pèmèt \"Enstale aplikasyon enkoni\" pou Plus Lotterie, epi klike METE AJOU ankò." to "Autorisez « Installer des applis inconnues » pour Plus Lotterie, puis touchez METTRE À JOUR à nouveau.",

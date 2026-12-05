@@ -200,8 +200,8 @@ object AppUpdate {
 
     private fun showDialog(activity: Activity, r: Release) {
         showing = true
-        // Mesaj kout: pa gen detay sou sa ki chanje (dezi Plus Lotterie)
-        val msg = if (r.mandatory) Lang.tr("Met aplikasyon an ajou pou w kontinye vann.") else Lang.tr("Met aplikasyon an ajou.")
+        // Senp: sèlman vèsyon an + bouton METE AJOU (pa gen eksplikasyon)
+        val msg = "${Lang.tr("Vèsyon")} ${r.versionName}"
         val b = AlertDialog.Builder(activity)
             .setTitle(Lang.tr("Mizajou"))
             .setMessage(msg)
