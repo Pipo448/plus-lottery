@@ -102,16 +102,7 @@ object AppUpdate {
         val seen = prefs.getLong(KEY_SEEN_CODE, -1L)
         if (current <= 0 || seen == current) return
         prefs.edit().putLong(KEY_SEEN_CODE, current).apply()
-        if (seen < 0 && prefs.getLong(KEY_DL_CODE, -1L) < 0) return // premye enstalasyon
-        val notes = localNotes(activity)
-        if (notes.isBlank() || showing) return
-        showing = true
-        AlertDialog.Builder(activity)
-            .setTitle(Lang.tr("Sa ki nouvo") + " — " + installedName(activity))
-            .setMessage(notes)
-            .setPositiveButton(Lang.tr("OK"), null)
-            .setOnDismissListener { showing = false }
-            .show()
+        // Pa montre okenn mesaj "Sa ki nouvo": mizajou a fèt san detay
     }
 
     fun installedCode(ctx: Context): Long = try {
@@ -209,18 +200,13 @@ object AppUpdate {
 
     private fun showDialog(activity: Activity, r: Release) {
         showing = true
-        val msg = buildString {
-            append(Lang.tr("Gen yon nouvo vèsyon Plus Lotterie:"))
-            append(" ").append(r.versionName)
-            append("\n").append(Lang.tr("Vèsyon ou genyen an:")).append(" ").append(installedName(activity))
-            if (r.notes.isNotBlank()) append("\n\n").append(r.notes)
-            if (r.mandatory) append("\n\n").append(Lang.tr("Mizajou sa a obligatwa pou w kontinye vann."))
-        }
+        // Mesaj kout: pa gen detay sou sa ki chanje (dezi Plus Lotterie)
+        val msg = if (r.mandatory) Lang.tr("Met aplikasyon an ajou pou w kontinye vann.") else Lang.tr("Met aplikasyon an ajou.")
         val b = AlertDialog.Builder(activity)
-            .setTitle(Lang.tr("Nouvo mizajou disponib"))
+            .setTitle(Lang.tr("Mizajou"))
             .setMessage(msg)
             .setCancelable(!r.mandatory)
-            .setPositiveButton(Lang.tr("TELECHAJE")) { _, _ -> download(activity, r) }
+            .setPositiveButton(Lang.tr("METE AJOU")) { _, _ -> download(activity, r) }
             .setOnDismissListener { showing = false }
         if (!r.mandatory) {
             b.setNegativeButton(Lang.tr("Pita")) { _, _ ->
@@ -239,7 +225,7 @@ object AppUpdate {
         try {
             // Android 8+: APK a dwe gen dwa "Enstale aplikasyon enkoni"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !app.packageManager.canRequestPackageInstalls()) {
-                Toast.makeText(activity, Lang.tr("Pèmèt \"Enstale aplikasyon enkoni\" pou Plus Lotterie, epi klike TELECHAJE ankò."), Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, Lang.tr("Pèmèt \"Enstale aplikasyon enkoni\" pou Plus Lotterie, epi klike METE AJOU ankò."), Toast.LENGTH_LONG).show()
                 activity.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))
                 )

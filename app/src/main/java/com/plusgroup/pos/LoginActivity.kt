@@ -110,20 +110,7 @@ class LoginActivity : BaseActivity() {
         binding.btnLoadServers.isEnabled = false
         binding.btnLoadServers.text = "AP CHAJE..."
         lifecycleScope.launch {
-            val list: List<ServerConfig.Server>? = try {
-                val res = ApiClient.getService(applicationContext)
-                    .getAppServers(ServerConfig.CENTRAL_API + "public/app-servers")
-                if (res.isSuccessful) {
-                    res.body()?.data.orEmpty().mapNotNull { s ->
-                        val code = s.code?.trim().orEmpty()
-                        val api = ServerConfig.normalizeApiUrl(s.apiUrl)
-                        if (code.isEmpty() || api == null) null
-                        else ServerConfig.Server(code, s.name?.takeIf { it.isNotBlank() } ?: code, api)
-                    }
-                } else null
-            } catch (_: Exception) {
-                null
-            }
+            val list: List<ServerConfig.Server>? = com.plusgroup.pos.util.ServerSync.fetch(applicationContext)
             binding.btnLoadServers.isEnabled = true
             binding.btnLoadServers.text = "CHAJE SÈVÈ"
 
@@ -143,7 +130,8 @@ class LoginActivity : BaseActivity() {
             val current = ServerConfig.current(this@LoginActivity)
             val stillThere = list.firstOrNull { it.code == current.code }
             when {
-                stillThere != null && stillThere.apiUrl != current.apiUrl -> selectServer(stillThere) // adrès li chanje
+                // Menm sèvè a, nouvo adrès (egz. li deplase nan Virginia): pa efase anyen
+                stillThere != null && stillThere.apiUrl != current.apiUrl -> { ServerConfig.moveSilently(applicationContext, stillThere); ApiClient.reset(); showSelectedServer() }
                 stillThere != null && stillThere.name != current.name -> { ServerConfig.select(this@LoginActivity, stillThere); showSelectedServer() }
                 list.size == 1 && stillThere == null -> selectServer(list[0])
             }

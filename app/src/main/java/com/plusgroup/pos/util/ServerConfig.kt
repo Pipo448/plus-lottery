@@ -18,6 +18,13 @@ object ServerConfig {
 
     /** Sèvè santral la: se la APK a chaje lis sèvè yo. */
     const val CENTRAL_API = "https://plusgroup-lottery-api.onrender.com/api/v1/"
+
+    /**
+     * Adrès pou chaje lis sèvè yo, nan lòd: nouvo adrès fiks la (Virginia) an premye,
+     * ansyen adrès Render lan si nouvo a poko reponn. Konsa APK a kontinye mache
+     * pandan tranzisyon an, e apre ansyen sèvè a efase.
+     */
+    val CENTRAL_APIS = listOf("https://api.pluslotterie.com/api/v1/", CENTRAL_API)
     const val DEFAULT_CODE = "S1"
     const val DEFAULT_NAME = "SÈVÈ 1"
 
@@ -65,6 +72,22 @@ object ServerConfig {
         val changed = before.code != server.code || before.apiUrl != api
         if (changed) prefs(context).edit().remove(KEY_DEVICE_TENANT).apply()
         return changed
+    }
+
+    /**
+     * Menm sèvè a (menm kòd, menm baz done) men adrès li chanje (egz. li deplase nan
+     * Virginia): chanje adrès la SAN dekonekte ajan an — token an ak bolèt la toujou valab.
+     */
+    fun moveSilently(context: Context, server: Server): Boolean {
+        val api = normalizeApiUrl(server.apiUrl) ?: return false
+        val cur = current(context)
+        if (cur.code != server.code || cur.apiUrl == api) return false
+        prefs(context).edit()
+            .putString(KEY_CODE, server.code)
+            .putString(KEY_NAME, server.name)
+            .putString(KEY_API, api)
+            .apply()
+        return true
     }
 
     // ----- Dènye lis ki te chaje (pou chwazi san entènèt) -----

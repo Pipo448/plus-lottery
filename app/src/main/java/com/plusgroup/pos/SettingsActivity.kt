@@ -76,7 +76,8 @@ class SettingsActivity : BaseActivity() {
         binding.llSettingsContainer.addView(v.root)
 
         // Sa ki nouvo nan vèsyon sa a
-        val notes = com.plusgroup.pos.util.AppUpdate.localNotes(this)
+        // Retire: pa montre detay mizajou yo bay ajan yo
+        val notes = ""
         if (notes.isNotBlank()) {
             val n = ItemSettingsRowBinding.inflate(LayoutInflater.from(this), binding.llSettingsContainer, false)
             n.tvLabel.text = Lang.tr("Sa ki nouvo")
