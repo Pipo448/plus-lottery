@@ -314,6 +314,11 @@ class SunmiPrinterHelper(private val context: Context) {
                     svc.printSafe("${ReceiptLabels.agent}: $vendeur\n", null, fs(26f), null)
                     pause()
                 }
+                // Nimewo POS la (panel responsab la → Ajan → Nimewo POS)
+                com.plusgroup.pos.util.TenantBranding.posNumber?.let { no ->
+                    svc.printSafe("POS: $no\n", null, fs(26f), null)
+                    pause()
+                }
 
                 svc.setAlignment(0, null)
                 pause()

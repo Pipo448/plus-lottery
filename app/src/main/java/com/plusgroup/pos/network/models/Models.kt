@@ -226,6 +226,9 @@ data class AgentProfile(
     val zoneAddress: String? = null,
     @com.google.gson.annotations.SerializedName("commission_rate")
     val commissionRate: Double? = null,
+    /** Nimewo POS responsab la bay machin nan (sql/083) — parèt sou resi yo */
+    @com.google.gson.annotations.SerializedName("pos_number")
+    val posNumber: String? = null,
 )
 
 data class AgentBalance(

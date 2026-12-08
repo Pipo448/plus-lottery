@@ -187,7 +187,7 @@ class MyFichesActivity : BaseActivity() {
             this,
             ficheNo,
             com.plusgroup.pos.ui.FicheDetailSheet.Actions(
-                onReplay = { replayFiche(fiche) },
+                onReplay = { detail -> replayFiche(fiche, detail) },
                 onPrint = { printFicheSummary(fiche) },
                 onChanged = { loadFiches() },
             ),
@@ -299,10 +299,28 @@ class MyFichesActivity : BaseActivity() {
 
     // ==================== REJWE (chaje boul yo editab nan Nouvèl Fich) ====================
 
-    private fun replayFiche(fiche: FicheSummary) {
-        val prefillLines = fiche.lines?.map {
-            mapOf("numero" to (it.numero ?: ""), "price" to (it.betAmount ?: 0.0))
-        } ?: emptyList()
+    private fun replayFiche(fiche: FicheSummary, detail: com.plusgroup.pos.network.models.VerifyTicketResult? = null) {
+        // Loto 4 / Loto 5: voye opsyon an (01/02/03) ak tip jwèt la tou, sinon fich la
+        // bloke ("chwazi opsyon 1, 2 oswa 3"). Menm boul la ak menm opsyon nan 2 tiraj = yon sèl liy.
+        // Detay fich la (lottery_lookup_fiche) gen opsyon chak liy: se li nou pran an premye
+        val fromDetail = detail?.lines.orEmpty().map {
+            mapOf(
+                "numero" to (it.numero ?: ""),
+                "price" to (it.amount ?: 0.0),
+                "game" to (it.gameType ?: ""),
+                "option" to (it.option ?: ""),
+            )
+        }
+        val prefillLines = (if (fromDetail.isNotEmpty()) fromDetail else fiche.lines.orEmpty()
+            .map {
+                mapOf(
+                    "numero" to (it.numero ?: ""),
+                    "price" to (it.betAmount ?: 0.0),
+                    "game" to (it.gameType ?: ""),
+                    "option" to (it.option ?: ""),
+                )
+            })
+            .distinctBy { "${it["numero"]}|${it["game"]}|${it["option"]}" }
 
         val intent = Intent(this, NewFicheActivity::class.java).apply {
             putExtra("PREFILL_DRAW_NAME", fiche.drawName)

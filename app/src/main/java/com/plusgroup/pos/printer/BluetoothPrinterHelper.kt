@@ -246,6 +246,12 @@ class BluetoothPrinterHelper {
             write(textLine("${ReceiptLabels.agent}: $vendeur"))
             write(boldOff())
         }
+        // Nimewo POS la (panel responsab la → Ajan → Nimewo POS)
+        com.plusgroup.pos.util.TenantBranding.posNumber?.let { no ->
+            write(boldOn())
+            write(textLine("POS: $no"))
+            write(boldOff())
+        }
         write(textLine("Ticket: $dateTimeText"))
         write(feed(1))
         write(alignLeft())

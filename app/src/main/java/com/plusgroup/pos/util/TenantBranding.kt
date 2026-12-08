@@ -36,6 +36,8 @@ object TenantBranding {
     /** Ajan an jan l parèt anlè fich yo ak rapò yo: "004 · Jean Pierre" */
     @Volatile var vendeur: String? = null; private set
     @Volatile var branch: String? = null; private set
+    /** Nimewo POS la (responsab la mete l nan panel la) — enprime anba non ajan an */
+    @Volatile var posNumber: String? = null; private set
     @Volatile var printLogo: Boolean = true; private set
 
     /** TOUT paramèt Mon compte → Paramètres (kle → valè). Wè TenantRules. */
@@ -82,7 +84,7 @@ object TenantBranding {
         val edit = prefs.edit()
             .putString("company_name", name)
             .putString("logo_url", url)
-        if (newTenant) edit.remove("phone").remove("address").remove("message").remove("vendeur").remove("branch").remove("settings_json")
+        if (newTenant) edit.remove("phone").remove("address").remove("message").remove("vendeur").remove("branch").remove("pos_number").remove("settings_json")
         edit.apply()
         if (newTenant) loadedAt = 0L
         if (url != oldUrl || (url.isNotBlank() && !logoFile(app).exists()) || (url.isBlank() && logoFile(app).exists())) {
@@ -115,6 +117,7 @@ object TenantBranding {
                 .putString("message", settings["message"])
                 .putString("vendeur", agentLabel(profile?.username, profile?.fullName))
                 .putString("branch", profile?.branchName)
+                .putString("pos_number", profile?.posNumber?.trim()?.takeIf { it.isNotEmpty() })
                 .putBoolean("print_logo", settings["logo_sou_fich"] != "non")
                 .putString("logo_url", logoUrl)
                 .putString("settings_json", com.google.gson.Gson().toJson(settings))
@@ -158,6 +161,7 @@ object TenantBranding {
         message = prefs.getString("message", null)
         vendeur = prefs.getString("vendeur", null)
         branch = prefs.getString("branch", null)
+        posNumber = prefs.getString("pos_number", null)
         printLogo = prefs.getBoolean("print_logo", true)
         settings = try {
             val json = prefs.getString("settings_json", null)

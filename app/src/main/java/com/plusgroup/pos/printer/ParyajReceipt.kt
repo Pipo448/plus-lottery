@@ -78,6 +78,7 @@ object ParyajReceiptFormat {
         l(dashes)
         l(pair("Dat", r.dateText, width))
         if (r.agent.isNotBlank()) l(pair("Ajan", r.agent, width))
+        com.plusgroup.pos.util.TenantBranding.posNumber?.let { l(pair("POS", it, width)) }
         l(pair("Tip", r.typeText, width))
         l(dashes)
 

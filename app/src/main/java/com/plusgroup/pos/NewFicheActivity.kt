@@ -344,11 +344,23 @@ class NewFicheActivity : BaseActivity() {
                 val rawLines: List<Map<String, Any>> = Gson().fromJson(prefillLinesJson, type)
                 val drawName = if (selectedDraws.isNotEmpty()) drawsLabel() else prefillDrawName ?: "—"
 
+                var skipped = 0
                 rawLines.forEach { raw ->
-                    val numero = (raw["numero"] as? String)?.trim() ?: return@forEach
+                    val rawNum = (raw["numero"] as? String)?.trim() ?: return@forEach
                     val price = (raw["price"] as? Double) ?: 0.0
-                    if (numero.isEmpty() || price <= 0) return@forEach
-                    addOrMerge(FicheLine(drawName, numero, price, categoryForNumero(numero)))
+                    if (rawNum.isEmpty() || price <= 0) return@forEach
+                    val category = categoryFromGame(raw["game"] as? String) ?: categoryForNumero(rawNum)
+                    // Maryaj: "12-34" / "12x34" → "12*34" (fòma ekran an)
+                    val digits = rawNum.filter { it.isDigit() }
+                    val numero = if (category == "MARIAGE" && digits.length == 4) "${digits.take(2)}*${digits.takeLast(2)}" else rawNum
+                    // Loto 4 / Loto 5: kenbe opsyon ansyen fich la (01, 02, 03)
+                    val option = if (category == "LOTO4" || category == "LOTO5") normOption(raw["option"] as? String) else null
+                    if ((category == "LOTO4" || category == "LOTO5") && option == null) { skipped++; return@forEach }
+                    if (rdMode && (category == "LOTO3" || category == "LOTO4" || category == "LOTO5")) { skipped++; return@forEach }
+                    addOrMerge(FicheLine(drawName, numero, price, category, option))
+                }
+                if (skipped > 0) {
+                    Toast.makeText(this, com.plusgroup.pos.util.Lang.tr("Kèk liy pa ka rejwe (opsyon Loto 4/5 pa konnen oswa tiraj RD): ajoute yo ankò."), Toast.LENGTH_LONG).show()
                 }
                 refreshLinesList()
                 refreshTotal()
@@ -390,6 +402,22 @@ class NewFicheActivity : BaseActivity() {
                 Toast.makeText(this, com.plusgroup.pos.util.Lang.tr("Tiraj Repiblik Dominikèn: Loto 3/4/5 retire. Sèlman bòlèt 2 chif ak Pale."), Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /** Tip jwèt API a ("loto4", "mariage"...) → kategori ekran an */
+    private fun categoryFromGame(game: String?): String? = when (game?.trim()?.lowercase()?.replace("_", "")?.replace(" ", "")?.replace("-", "")) {
+        "borlette", "bolet", "bolette" -> "BORLETTE"
+        "loto3" -> "LOTO3"
+        "loto4" -> "LOTO4"
+        "loto5" -> "LOTO5"
+        "mariage", "maryaj", "pale" -> "MARIAGE"
+        else -> null
+    }
+
+    /** "1" / "01" / "option 1" / "L4O1" → "01" (null si l pa konnen) */
+    private fun normOption(raw: String?): String? {
+        val d = raw?.filter { it.isDigit() }?.takeLast(1) ?: return null
+        return if (d == "1" || d == "2" || d == "3") "0$d" else null
     }
 
     private fun categoryForNumero(numero: String): String = when {

@@ -382,6 +382,49 @@ class ParyajActivity : BaseActivity() {
     /** Filt lis match yo: "ALL" = tout, "TOP" = top match sèlman, oswa non yon peyi. */
     private var filter = "ALL"
 
+    // ==================== RECHÈCH (chanpyona / ekip / peyi) ====================
+    private var query = ""
+    private var searchBox: EditText? = null
+    private val searchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var searchRun: Runnable? = null
+
+    /** Tèks san aksan, an miniskil (Liga → liga, "Ligue 1" → "ligue 1", São → sao) */
+    private fun norm(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
+
+    /** Ba rechèch la (menm EditText la chak fwa pou l pa pèdi sa k tape a ni klavye a) */
+    private fun searchBar(): View {
+        val box = searchBox ?: EditText(this).apply {
+            hint = Lang.tr("🔍 Chèche chanpyona, ekip, peyi…")
+            setSingleLine(true)
+            textSize = 15f
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            background = round(Color.WHITE, 22, LINE)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setOnEditorActionListener { v, _, _ ->
+                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
+                true
+            }
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(e: android.text.Editable?) {
+                    val q = e?.toString() ?: ""
+                    if (q == query) return
+                    query = q
+                    // ti reta pou pa rekonstwi lis la chak lèt
+                    searchRun?.let { searchHandler.removeCallbacks(it) }
+                    searchRun = Runnable { if (tab <= 1) { renderEvents(); scroll.scrollTo(0, 0) } }.also { searchHandler.postDelayed(it, 250) }
+                }
+            })
+        }.also { searchBox = it }
+        (box.parent as? ViewGroup)?.removeView(box)
+        return box
+    }
+
     private data class Ev(val o: JsonObject, val country: String, val flag: String, val cRank: Int,
                           val league: String, val lRank: Int, val start: String, val top: Boolean)
 
@@ -413,7 +456,18 @@ class ParyajActivity : BaseActivity() {
             message(if (tab == 1) "Pa gen match an dirèk" else "Pa gen match", "Tounen pita.")
             return
         }
+        val hadFocus = searchBox?.hasFocus() == true
+        content.addView(searchBar(), lp(top = 8))
+        if (hadFocus) searchBox?.let { b -> b.post { b.requestFocus(); b.setSelection(b.text.length) } }
+        val q = norm(query)
         val all = lastEvents.mapNotNull { runCatching { evOf(it.asJsonObject) }.getOrNull() }
+            .filter { ev ->
+                q.isEmpty() || norm("${str(ev.o, "home") ?: ""} ${str(ev.o, "away") ?: ""} ${ev.league} ${ev.country}").contains(q)
+            }
+        if (all.isEmpty()) {
+            content.addView(text(Lang.tr("Pa gen match ki koresponn ak \"$query\"."), 14f, MUTED).apply { setPadding(dp(6), dp(18), dp(6), dp(18)); gravity = Gravity.CENTER })
+            return
+        }
         val tops = all.filter { it.top }.sortedBy { it.start }
         val countries = all.groupBy { it.country }.entries
             .sortedWith(compareBy({ it.value.first().cRank }, { it.key }))

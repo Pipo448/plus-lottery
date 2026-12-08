@@ -1,3 +1,5 @@
+• Mes fiches → Rejwe: liy Loto 4 ak Loto 5 kenbe opsyon yo (1, 2, 3); fich la soti san li pa bloke ankò.
+• Paryaj: nouvo ba rechèch pou jwenn yon chanpyona, yon ekip oswa yon peyi pi vit.
 • Dat ak lè sou fich enprime a: kounye a se lè SÈVÈ a ki enprime (pa lè telefòn nan). Menm si lè POS la pa bon, fich la soti ak bon dat la.
 • Avètisman: si lè POS la twò lwen lè sèvè a, yon mesaj parèt pou ajan an ranje l (Paramèt → Dat ak lè → otomatik, zòn Ayiti).
 • Enpresyon: lèt ak aksan (é, ç, è…) pa parèt an karaktè chinwa ankò.
