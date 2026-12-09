@@ -1,3 +1,4 @@
+• POS Q2 / Q2i (ak lòt POS ki gen sèvis "recieptservice"): enprimant entegre a mache kounye a, san Bluetooth. Si w te chwazi yon enprimant Bluetooth, chwazi "Enprimant entegre POS la" nan lis la pou retounen sou li.
 • Mes fiches → Rejwe: liy Loto 4 ak Loto 5 kenbe opsyon yo (1, 2, 3); fich la soti san li pa bloke ankò.
 • Paryaj: nouvo ba rechèch pou jwenn yon chanpyona, yon ekip oswa yon peyi pi vit.
 • Dat ak lè sou fich enprime a: kounye a se lè SÈVÈ a ki enprime (pa lè telefòn nan). Menm si lè POS la pa bon, fich la soti ak bon dat la.

@@ -21,6 +21,8 @@
          e bindService echwe an silans ("Enprimant: pa konekte"). -->
     <queries>
         <package android:name="woyou.aidlservice.jiuiv5" />
+        <!-- POS Q2 / Q2i (JICAI), Senraise…: sèvis enprimant entegre -->
+        <package android:name="recieptservice.com.recieptservice" />
         <intent>
             <action android:name="woyou.aidlservice.jiuiv5.IWoyouService" />
         </intent>

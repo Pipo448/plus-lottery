@@ -29,6 +29,8 @@ class PrinterManager(private val context: Context) {
     companion object {
         @Volatile private var sharedSunmi: SunmiPrinterHelper? = null
         private val sharedBluetooth = BluetoothPrinterHelper()
+        /** POS Q2 / Q2i (JICAI), Senraise…: enprimant entegre pa sèvis "recieptservice" (bit ESC/POS) */
+        @Volatile private var sharedInner: BluetoothPrinterHelper? = null
         private val btLock = Any()
         // Resi Bluetooth yo enprime nan lòd yo te voye a, youn apre lòt
         private val btQueue = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -41,20 +43,33 @@ class PrinterManager(private val context: Context) {
         @Volatile private var sunmiFailed = false
     }
 
+    /** POS ki pa SUNMI men ki gen enprimant entegre "recieptservice" (Q2 / Q2i…) */
+    private val hasReceiptService: Boolean = !isSunmiDevice && ReceiptServicePrinter.isInstalled(context)
+
+    /** Enprime sou enprimant entegre Q2 / Q2i a (sof si ajan an chwazi yon enprimant Bluetooth) */
+    private val useInner: Boolean
+        get() = hasReceiptService && prefs.getString(KEY_PRINTER_MAC, null) == null
+
+    private fun innerHelper(): BluetoothPrinterHelper = sharedInner ?: synchronized(btLock) {
+        sharedInner ?: BluetoothPrinterHelper().also { it.inner = ReceiptServicePrinter(context.applicationContext) }.also { sharedInner = it }
+    }
+
     /** true → enprime ak sèvis SUNMI a; false → Bluetooth (ekstèn OSWA InnerPrinter SUNMI a) */
     private val useSunmi: Boolean
         get() = isSunmiDevice && !sunmiFailed && !prefs.getBoolean(KEY_FORCE_BT, false)
 
     private val sunmiHelper: SunmiPrinterHelper?
         get() = sharedSunmi
+    /** Enprimant "Bluetooth" an: oswa enprimant entegre Q2 / Q2i a (menm fòma ESC/POS) */
     private val bluetoothHelper: BluetoothPrinterHelper
-        get() = sharedBluetooth
+        get() = if (useInner) innerHelper() else sharedBluetooth
 
     /** Enprime Bluetooth sou yon lòt thread (ekran an pa bloke), resi a an yon sèl kou. */
     private fun runBluetooth(block: () -> Unit) {
         btQueue.execute {
             synchronized(btLock) {
-                if (!bluetoothHelper.isConnected) {
+                if (useInner) innerHelper().inner?.awaitBound()
+                else if (!bluetoothHelper.isConnected) {
                     getSavedPrinterAddress()?.let { bluetoothHelper.connectByAddress(it) }
                 }
                 bluetoothHelper.batched(block)
@@ -72,7 +87,9 @@ class PrinterManager(private val context: Context) {
     // sou ekran an (Toast), san bezwen Logcat/kab USB.
     val lastPrinterError: String?
         get() = bluetoothHelper.lastError
-            ?: if (getSavedPrinterAddress() == null) {
+            ?: if (useInner) {
+                if (bluetoothHelper.isConnected) null else "Enprimant entegre POS la (recieptservice) poko reponn. Tann kèk segonn oswa etenn/limen POS la."
+            } else if (getSavedPrinterAddress() == null) {
                 "Pa gen okenn enprimant chwazi anndan app la. Klike 'Chwazi enprimant Bluetooth' pou chwazi l, menm si li deja pè nan Paramèt Android."
             } else null
 
@@ -94,6 +111,15 @@ class PrinterManager(private val context: Context) {
     }
 
     private fun connectBluetooth(onReady: (() -> Unit)?) {
+        // POS Q2 / Q2i: konekte sou sèvis enprimant entegre a
+        if (useInner) {
+            val svc = innerHelper().inner
+            Thread {
+                svc?.awaitBound()
+                onReady?.invoke()
+            }.start()
+            return
+        }
         run {
             // Deja konekte → pa re-konekte (sa te pran plizyè segonn chak fich)
             if (bluetoothHelper.isConnected) {
@@ -246,32 +272,38 @@ class PrinterManager(private val context: Context) {
 
     // --- Jesyon chwa enprimant Bluetooth (sèlman itilize si pa SUNMI) ---
 
-    fun getPairedBluetoothPrinters(): List<BluetoothDevice> = bluetoothHelper.getPairedDevices()
+    fun getPairedBluetoothPrinters(): List<BluetoothDevice> = sharedBluetooth.getPairedDevices()
 
     fun selectBluetoothPrinter(device: BluetoothDevice): Boolean {
         val macAddress = device.address
         // Sou yon SUNMI, chwa Bluetooth la (InnerPrinter oswa yon lòt) ranplase sèvis entegre a
         prefs.edit().putString(KEY_PRINTER_MAC, macAddress).putBoolean(KEY_FORCE_BT, isSunmiDevice).apply()
-        return synchronized(btLock) { bluetoothHelper.disconnect(); bluetoothHelper.connect(device) }
+        return synchronized(btLock) { sharedBluetooth.disconnect(); sharedBluetooth.connect(device) }
     }
 
     /** Enprimant entegre SUNMI a jan l parèt nan lis Bluetooth la ("InnerPrinter", 00:11:22:33:44:55) */
     fun findInnerPrinter(): BluetoothDevice? = try {
-        bluetoothHelper.getPairedDevices().firstOrNull {
+        sharedBluetooth.getPairedDevices().firstOrNull {
             it.address.equals(SUNMI_INNER_MAC, ignoreCase = true) || (it.name ?: "").contains("InnerPrinter", ignoreCase = true)
         }
     } catch (_: SecurityException) { null }
 
-    /** Retounen sou sèvis entegre SUNMI a (anile chwa Bluetooth la) */
+    /** Retounen sou sèvis entegre SUNMI a (oswa enprimant entegre Q2 / Q2i a): anile chwa Bluetooth la */
     fun useSunmiService() {
         prefs.edit().remove(KEY_FORCE_BT).remove(KEY_PRINTER_MAC).apply()
         sunmiFailed = false
-        synchronized(btLock) { bluetoothHelper.disconnect() }
+        synchronized(btLock) { sharedBluetooth.disconnect() }
     }
+
+    /** POS la gen yon enprimant entegre ki pa SUNMI (Q2 / Q2i…) */
+    val hasInnerService: Boolean get() = hasReceiptService
+
+    /** Enprimant entegre Q2 / Q2i a se li k ap enprime kounye a */
+    val usingInnerService: Boolean get() = useInner
 
     fun getSavedPrinterAddress(): String? = prefs.getString(KEY_PRINTER_MAC, null)
 
-    fun hasConfiguredPrinter(): Boolean = isSunmiDevice || getSavedPrinterAddress() != null
+    fun hasConfiguredPrinter(): Boolean = isSunmiDevice || hasReceiptService || getSavedPrinterAddress() != null
 
     private fun detectSunmi(): Boolean {
         val manufacturer = Build.MANUFACTURER?.lowercase() ?: ""

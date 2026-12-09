@@ -34,8 +34,14 @@ class BluetoothPrinterHelper {
     var lastError: String? = null
         private set
 
+    /**
+     * Lè l pa null, bit ESC/POS yo ale nan enprimant ENTEGRE a (sèvis "recieptservice" POS
+     * Q2 / Q2i…) olye pou yo ale sou Bluetooth. Menm resi yo, menm fòma.
+     */
+    var inner: ReceiptServicePrinter? = null
+
     val isConnected: Boolean
-        get() = socket?.isConnected == true
+        get() = inner?.isBound ?: (socket?.isConnected == true)
 
     /**
      * Lis tout aparèy Bluetooth ki DEJA pè ak telefòn/POS la.
@@ -131,6 +137,11 @@ class BluetoothPrinterHelper {
     }
 
     private fun trySend(bytes: ByteArray): Boolean {
+        inner?.let { svc ->
+            val ok = svc.send(bytes)
+            if (!ok) lastError = svc.lastError
+            return ok
+        }
         val out = outputStream ?: return false
         return try {
             out.write(bytes)

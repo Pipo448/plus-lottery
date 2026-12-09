@@ -63,6 +63,8 @@ class MainActivity : BaseActivity() {
 
         binding.tvPrinterStatus.text = if (isSunmi) {
             "Enprimant: SUNMI entegre — ap konekte..."
+        } else if (printerManager.usingInnerService) {
+            "Enprimant: entegre POS (Q2 / Q2i) — ap konekte..."
         } else {
             "Enprimant: Bluetooth eksitèn — ap konekte..."
         }
@@ -75,7 +77,7 @@ class MainActivity : BaseActivity() {
                 binding.btnChoosePrinter.visibility = android.view.View.VISIBLE
                 binding.tvPrinterStatus.text = if (ready) {
                     if (printerManager.printerType == PrinterManager.PrinterType.SUNMI_INTEGRATED) "Enprimant: SUNMI entegre konekte ✅"
-                    else "Enprimant: konekte ✅" + (if (printerManager.isSunmi) " (InnerPrinter)" else "")
+                    else "Enprimant: konekte ✅" + (if (printerManager.isSunmi) " (InnerPrinter)" else if (printerManager.usingInnerService) " (entegre POS)" else "")
                 } else if (printerManager.printerType == PrinterManager.PrinterType.BLUETOOTH_EXTERNAL) {
                     "Enprimant: pa konekte.\n${printerManager.lastPrinterError ?: "chwazi youn pi ba a"}"
                 } else {
@@ -93,7 +95,7 @@ class MainActivity : BaseActivity() {
         // Enprimant entegre SUNMI a ("InnerPrinter") toujou an tèt lis la
         val inner = all.filter { it.address.equals(PrinterManager.SUNMI_INNER_MAC, true) || (it.name ?: "").contains("InnerPrinter", true) }
         val devices = inner + (all - inner.toSet())
-        if (devices.isEmpty() && !printerManager.isSunmi) {
+        if (devices.isEmpty() && !printerManager.isSunmi && !printerManager.hasInnerService) {
             Toast.makeText(
                 this,
                 com.plusgroup.pos.util.Lang.tr("Pa gen aparèy Bluetooth pè. Al nan Paramèt > Bluetooth pou pè enprimant ou anvan."),
@@ -106,8 +108,8 @@ class MainActivity : BaseActivity() {
             if (inner.contains(d)) "🖨️ Enprimant entegre SUNMI (${d.name ?: "InnerPrinter"})" else (d.name ?: d.address)
         }.toMutableList()
         // Sou yon SUNMI: opsyon pou retounen sou sèvis entegre a
-        val withService = printerManager.isSunmi
-        if (withService) names.add("⚙️ Sèvis SUNMI entegre (otomatik)")
+        val withService = printerManager.isSunmi || printerManager.hasInnerService
+        if (withService) names.add(if (printerManager.isSunmi) "⚙️ Sèvis SUNMI entegre (otomatik)" else "⚙️ Enprimant entegre POS la (Q2 / Q2i)")
         AlertDialog.Builder(this)
             .setTitle(com.plusgroup.pos.util.Lang.tr("Chwazi enprimant Bluetooth"))
             .setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, names)) { _, which ->
