@@ -28,6 +28,9 @@ object TenantBranding {
     private const val REFRESH_MS = 2 * 60 * 1000L
     private const val PRINT_WIDTH = 288 // ~ 3/4 papye 58 mm (384 pwen)
     private const val PRINT_MAX_HEIGHT = 150
+    /** Lajè papye 58 mm an pwen (384). Logo a desine NAN MITAN yon imaj ki gen tout lajè papye a:
+     *  konsa li toujou santre anlè fich la, menm sou enprimant ki pa respekte aliyman ESC a. */
+    private const val PAPER_DOTS = 384
 
     @Volatile var companyName: String? = null; private set
     @Volatile var phone: String? = null; private set
@@ -195,13 +198,13 @@ object TenantBranding {
         val src = logo(context) ?: return null
         // Lajè maks PRINT_WIDTH, wotè maks PRINT_MAX_HEIGHT (pa gaspiye papye)
         val ratio = minOf(PRINT_WIDTH.toFloat() / src.width, PRINT_MAX_HEIGHT.toFloat() / src.height)
-        val w = (src.width * ratio).toInt().coerceAtLeast(8)
+        val logoW = (src.width * ratio).toInt().coerceAtLeast(8)
         val h = (src.height * ratio).toInt().coerceAtLeast(8)
-
+        val w = maxOf(PAPER_DOTS, logoW)
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         canvas.drawColor(Color.WHITE) // logo transparan → fon blan
-        canvas.drawBitmap(Bitmap.createScaledBitmap(src, w, h, true), 0f, 0f, null)
+        canvas.drawBitmap(Bitmap.createScaledBitmap(src, logoW, h, true), ((w - logoW) / 2).toFloat(), 0f, null)
 
         // Nwa/blan ak "dithering" (Floyd–Steinberg): koulè yo (oranj, ble...)
         // tounen ti pwen olye yo disparèt nèt sou papye tèmik la.
