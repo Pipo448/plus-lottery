@@ -30,6 +30,19 @@ class BluetoothPrinterHelper {
     // Lè l pa null, write() mete done yo la epi tout resi a voye an YON SÈL kou
     private var batch: java.io.ByteArrayOutputStream? = null
 
+    /** Moman enprimant lan ta dwe fin enprime dènye done n te voye yo. */
+    @Volatile private var busyUntil = 0L
+
+    /** Tann enprimant lan fin enprime anvan n fèmen sokèt la (sinon fen fich la ka koupe). */
+    fun waitDrain() {
+        val left = busyUntil - System.currentTimeMillis()
+        if (left > 0) sleepQuiet(left)
+    }
+
+    private fun sleepQuiet(ms: Long) {
+        try { Thread.sleep(ms) } catch (_: InterruptedException) { }
+    }
+
     // Dènye mesaj erè a — pèmèt UI a montre l dirèkteman san bezwen Logcat/USB.
     var lastError: String? = null
         private set
@@ -118,6 +131,7 @@ class BluetoothPrinterHelper {
     }
 
     fun disconnect() {
+        waitDrain()
         try {
             outputStream?.close()
             socket?.close()
@@ -144,8 +158,19 @@ class BluetoothPrinterHelper {
         }
         val out = outputStream ?: return false
         return try {
-            out.write(bytes)
-            out.flush()
+            // Voye an ti moso ak ti poz: anpil enprimant (Bluetooth bon mache,
+            // kèk modèl POS) gen yon ti tanpon epi yo pa jere "flow control" —
+            // si n voye tout resi a an yon sèl kou, rès la pèdi (ti bout fich).
+            var off = 0
+            while (off < bytes.size) {
+                val end = minOf(bytes.size, off + BT_CHUNK)
+                out.write(bytes, off, end - off)
+                out.flush()
+                off = end
+                if (off < bytes.size) sleepQuiet(BT_PAUSE_MS)
+            }
+            // Tan estime pou enprimant lan fin enprime sa n voye a
+            busyUntil = System.currentTimeMillis() + minOf(DRAIN_MAX_MS, bytes.size / BYTES_PER_MS + 300L)
             true
         } catch (e: Exception) {
             Log.e(TAG, "Echèk voye done bay enprimant la", e)
@@ -459,30 +484,38 @@ class BluetoothPrinterHelper {
         (com.plusgroup.pos.util.Money.printable(text) + "\n").toByteArray(Charsets.UTF_8)
 
     // Imaj nwa/blan an ESC/POS (GS v 0): 1 bit pa pwen, 8 pwen pa okte
+    // Imaj nwa/blan an ESC/POS (GS v 0): 1 bit pa pwen, 8 pwen pa okte.
+    // Nou koupe imaj la an bann 24 liy: kèk enprimant pa ka resevwa yon gwo
+    // imaj nan yon sèl kòmand (yo sote rès fich la apre logo a).
     private fun rasterImage(bmp: Bitmap): ByteArray {
         val w = bmp.width
         val h = bmp.height
         val bytesPerRow = (w + 7) / 8
         val out = java.io.ByteArrayOutputStream()
-        out.write(byteArrayOf(0x1D, 0x76, 0x30, 0x00,
-            (bytesPerRow and 0xFF).toByte(), ((bytesPerRow shr 8) and 0xFF).toByte(),
-            (h and 0xFF).toByte(), ((h shr 8) and 0xFF).toByte()))
         val row = IntArray(w)
-        for (y in 0 until h) {
-            bmp.getPixels(row, 0, w, 0, y, w, 1)
-            for (bx in 0 until bytesPerRow) {
-                var b = 0
-                for (bit in 0 until 8) {
-                    val x = bx * 8 + bit
-                    if (x < w) {
-                        val c = row[x]
-                        val dark = Color.alpha(c) > 128 &&
-                            (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000 < 128
-                        if (dark) b = b or (0x80 shr bit)
+        var y0 = 0
+        while (y0 < h) {
+            val bh = minOf(RASTER_BAND, h - y0)
+            out.write(byteArrayOf(0x1D, 0x76, 0x30, 0x00,
+                (bytesPerRow and 0xFF).toByte(), ((bytesPerRow shr 8) and 0xFF).toByte(),
+                (bh and 0xFF).toByte(), ((bh shr 8) and 0xFF).toByte()))
+            for (y in y0 until y0 + bh) {
+                bmp.getPixels(row, 0, w, 0, y, w, 1)
+                for (bx in 0 until bytesPerRow) {
+                    var b = 0
+                    for (bit in 0 until 8) {
+                        val x = bx * 8 + bit
+                        if (x < w) {
+                            val c = row[x]
+                            val dark = Color.alpha(c) > 128 &&
+                                (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000 < 128
+                            if (dark) b = b or (0x80 shr bit)
+                        }
                     }
+                    out.write(b)
                 }
-                out.write(b)
             }
+            y0 += bh
         }
         return out.toByteArray()
     }
@@ -496,6 +529,11 @@ class BluetoothPrinterHelper {
 
     companion object {
         private const val TAG = "BluetoothPrinterHelper"
+        private const val BT_CHUNK = 512          // okte pa moso
+        private const val BT_PAUSE_MS = 25L       // poz ant moso yo
+        private const val BYTES_PER_MS = 6        // ~vitès enpresyon estime
+        private const val DRAIN_MAX_MS = 4000L
+        private const val RASTER_BAND = 24        // liy pa bann imaj
         private const val DASHES = "--------------------------------"
         private const val ESC_INIT_BYTE: Byte = 0x1B
         private val ESC_INIT = byteArrayOf(ESC_INIT_BYTE, 0x40) // ESC @ = reinisyalize enprimant

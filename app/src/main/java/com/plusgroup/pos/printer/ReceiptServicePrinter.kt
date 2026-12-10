@@ -106,6 +106,8 @@ class ReceiptServicePrinter(context: Context) {
                 data.recycle()
             }
             off = end
+            // Ti poz pou sèvis la gen tan pase done yo bay tèt enpresyon an
+            if (off < bytes.size) try { Thread.sleep(20) } catch (_: InterruptedException) { }
         }
         lastError = null
         return true
@@ -123,7 +125,7 @@ class ReceiptServicePrinter(context: Context) {
         const val CLS = "recieptservice.com.recieptservice.service.PrinterService"
         private const val DESCRIPTOR = "recieptservice.com.recieptservice.PrinterInterface"
         private const val TX_PRINT_EPSON = IBinder.FIRST_CALL_TRANSACTION + 0
-        private const val CHUNK = 48 * 1024
+        private const val CHUNK = 4 * 1024
 
         /** Aparèy la gen sèvis enprimant entegre "recieptservice" la (Q2 / Q2i, Senraise…)? */
         fun isInstalled(context: Context): Boolean = try {
