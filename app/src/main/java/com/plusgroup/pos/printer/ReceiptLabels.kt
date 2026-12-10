@@ -73,7 +73,13 @@ object ReceiptLabels {
         return out
     }
 
-    /** Kòd ba ITF: sèlman chif, kantite pè (nimewo fich 12 chif). */
+    /**
+     * Kòd ba ITF: sèlman chif, kantite pè (nimewo fich bolèt 12 chif).
+     * Panèl antrepriz la → Mon compte → "Barecode":
+     *   • oui → fich bolèt la gen YON kòd ba OLYE kòd QR la (mwens papye);
+     *   • non → fich la kenbe kòd QR la (jan l te ye a).
+     * Eskanè app la li toude (12 chif → XXXX-XXXX-XXXX).
+     */
     fun barcodeData(ficheNumber: String): String? {
         val digits = ficheNumber.filter { it.isDigit() }
         return digits.takeIf { TenantRules.printBarcode && it.length >= 6 && it.length % 2 == 0 }

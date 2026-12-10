@@ -325,15 +325,13 @@ class BluetoothPrinterHelper {
         }
         write(feed(1))
 
-        if (!qrData.isNullOrBlank()) {
-            write(qrCode(qrData))
-            write(feed(1))
-        }
-        // Mon compte → "Kòd ba sou fich la"
-        ReceiptLabels.barcodeData(ficheNumber)?.let { code ->
+        // Kòd ba OLYE kòd QR (mwens papye). QR sèlman si kòd ba a pa posib.
+        val bc = ReceiptLabels.barcodeData(ficheNumber)
+        if (bc != null) {
             write(alignCenter())
-            write(itfBarcode(code))
-            write(feed(1))
+            write(itfBarcode(bc))
+        } else if (!qrData.isNullOrBlank()) {
+            write(qrCode(qrData))
         }
         write(normalMode())
 

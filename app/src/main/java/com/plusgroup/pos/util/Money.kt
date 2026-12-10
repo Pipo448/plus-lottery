@@ -42,7 +42,9 @@ object Money {
     fun printable(text: String): String {
         if (text.isEmpty()) return text
         val sb = StringBuilder(text.length)
-        for (ch in Normalizer.normalize(text, Normalizer.Form.NFC)) {
+        // Tèks antrepriz la ka gen "d\\'avoir" (apostwòf ki chape): retire "\\"
+        val clean = text.replace("\\'", "'").replace("\\\"", "\"")
+        for (ch in Normalizer.normalize(clean, Normalizer.Form.NFC)) {
             sb.append(
                 when (ch) {
                     ' ', ' ', ' ', ' ', ' ', ' ', ' ' -> ' '

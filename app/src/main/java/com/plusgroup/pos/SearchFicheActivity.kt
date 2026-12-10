@@ -53,7 +53,7 @@ class SearchFicheActivity : BaseActivity() {
             }
         }
         binding.btnSearchIcon.setOnClickListener { searchTicket() }
-        binding.tvResult.text = "Eskane QR ki sou fich la, oswa tape nimewo fich la."
+        binding.tvResult.text = "Eskane kòd ba (oswa QR) ki sou fich la, oswa tape nimewo fich la."
 
         intent.getStringExtra(EXTRA_FICHE)?.let {
             binding.etTicket.setText(it)
@@ -64,7 +64,7 @@ class SearchFicheActivity : BaseActivity() {
 
     private fun startScan() {
         val options = ScanOptions()
-            .setPrompt("Mete QR ki sou fich la nan kare a")
+            .setPrompt("Mete kòd ba oswa QR ki sou fich la nan kare a")
             .setBeepEnabled(true)
             .setOrientationLocked(true)
             .setCaptureActivity(ScanActivity::class.java)

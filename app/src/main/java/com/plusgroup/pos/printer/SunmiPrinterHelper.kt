@@ -379,25 +379,27 @@ class SunmiPrinterHelper(private val context: Context) {
                     pause()
                 }
 
-                if (!qrData.isNullOrBlank()) {
+                // Kòd ba OLYE kòd QR (mwens papye). QR sèlman si kòd ba a pa posib.
+                val bc = ReceiptLabels.barcodeData(ficheNumber)
+                var barcodeOk = false
+                if (bc != null) {
+                    try {
+                        svc.setAlignment(1, null)
+                        pause()
+                        svc.printBarCode(bc, 5, 80, 2, 2, null) // 5 = ITF, tèks anba
+                        pause()
+                        svc.lineWrap(1, null)
+                        pause()
+                        barcodeOk = true
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Kòd ba a pa t enprime", e)
+                    }
+                }
+                if (!barcodeOk && !qrData.isNullOrBlank()) {
                     svc.printQRCode(qrData, 8, 0, null)
                     pause()
                     svc.lineWrap(1, null)
                     pause()
-                }
-
-                // Mon compte → "Kòd ba sou fich la": kòd ba ITF anba QR la
-                ReceiptLabels.barcodeData(ficheNumber)?.let { code ->
-                    try {
-                        svc.setAlignment(1, null)
-                        pause()
-                        svc.printBarCode(code, 5, 80, 2, 2, null) // 5 = ITF, tèks anba
-                        pause()
-                        svc.lineWrap(1, null)
-                        pause()
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Kòd ba a pa t enprime", e)
-                    }
                 }
 
                 // Délè final pi gwo — asire tout papye a fizikman soti
