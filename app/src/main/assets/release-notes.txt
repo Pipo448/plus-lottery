@@ -1,3 +1,4 @@
+• Fich bolèt: "Kòd ba sou fich" aktive → yon kòd ba (kamera app la ka eskane l); etenn → pa gen okenn kòd sou fich la (ni QR ni kòd ba).
 • Fich bolèt: lè "Barecode" aktive nan Mon compte antrepriz la, fich la gen yon sèl kòd ba OLYE kòd QR la (mwens papye blan anba). Si l pa aktive, fich la kenbe kòd QR la. Eskanè app la li toude. Tèks antrepriz la pa gen yon "\" ki parèt anplis ankò.
 • Enpresyon: fich yo pa soti an ti bout ankò sou kèk modèl POS / enprimant Bluetooth. App la voye done yo an ti moso ak ti poz, li koupe logo a an bann, epi li tann enprimant lan fin enprime anvan l fèmen koneksyon an. Mache sou nenpòt modèl.
 • Fich bolèt: logo antrepriz la santre anlè tèt fich la (li pa sou kote ankò).

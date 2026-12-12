@@ -326,12 +326,11 @@ class BluetoothPrinterHelper {
         write(feed(1))
 
         // Kòd ba OLYE kòd QR (mwens papye). QR sèlman si kòd ba a pa posib.
+        // Mon compte → "Kòd ba sou fich": aktive → yon kòd ba; etenn → PA GEN OKENN KÒD.
         val bc = ReceiptLabels.barcodeData(ficheNumber)
         if (bc != null) {
             write(alignCenter())
             write(itfBarcode(bc))
-        } else if (!qrData.isNullOrBlank()) {
-            write(qrCode(qrData))
         }
         write(normalMode())
 

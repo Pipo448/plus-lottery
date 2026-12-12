@@ -76,9 +76,9 @@ object ReceiptLabels {
     /**
      * Kòd ba ITF: sèlman chif, kantite pè (nimewo fich bolèt 12 chif).
      * Panèl antrepriz la → Mon compte → "Barecode":
-     *   • oui → fich bolèt la gen YON kòd ba OLYE kòd QR la (mwens papye);
-     *   • non → fich la kenbe kòd QR la (jan l te ye a).
-     * Eskanè app la li toude (12 chif → XXXX-XXXX-XXXX).
+     *   • oui → fich bolèt la gen YON kòd ba (pa gen kòd QR);
+     *   • non → fich la PA GEN OKENN KÒD (ni QR ni kòd ba).
+     * Kamera eskanè app la li kòd ba a (12 chif → XXXX-XXXX-XXXX).
      */
     fun barcodeData(ficheNumber: String): String? {
         val digits = ficheNumber.filter { it.isDigit() }

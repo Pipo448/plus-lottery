@@ -379,7 +379,7 @@ class SunmiPrinterHelper(private val context: Context) {
                     pause()
                 }
 
-                // Kòd ba OLYE kòd QR (mwens papye). QR sèlman si kòd ba a pa posib.
+                // Mon compte → "Kòd ba sou fich": aktive → kòd ba; etenn → pa gen kòd.
                 val bc = ReceiptLabels.barcodeData(ficheNumber)
                 var barcodeOk = false
                 if (bc != null) {
@@ -395,7 +395,9 @@ class SunmiPrinterHelper(private val context: Context) {
                         Log.w(TAG, "Kòd ba a pa t enprime", e)
                     }
                 }
-                if (!barcodeOk && !qrData.isNullOrBlank()) {
+                // QR sèlman si kòd ba a AKTIVE men enprimant lan pa t ka fè l.
+                // Si "Kòd ba sou fich" etenn → pa gen okenn kòd sou fich la.
+                if (bc != null && !barcodeOk && !qrData.isNullOrBlank()) {
                     svc.printQRCode(qrData, 8, 0, null)
                     pause()
                     svc.lineWrap(1, null)
