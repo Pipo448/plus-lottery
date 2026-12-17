@@ -278,7 +278,7 @@ object FicheDetailSheet {
             })
         }
         // Elimine: sèlman nan X premye minit yo (Mon compte → minit pou anile)
-        if (status == "active" && withinCancelWindow(r.soldAt)) {
+        if (status == "active" && com.plusgroup.pos.util.TenantRules.agentCanCancel && withinCancelWindow(r.soldAt)) {
             b.llFicheActions.addView(actionTile(activity, "Elimine", R.drawable.ic_delete, "#D80F22") {
                 confirmCancel(activity, ficheNo, lines.size) {
                     dialog.dismiss()

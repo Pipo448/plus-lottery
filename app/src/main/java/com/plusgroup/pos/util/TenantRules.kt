@@ -12,7 +12,7 @@ object TenantRules {
 
     private val DEFAULTS = mapOf(
         "printer_size" to "normal",
-        "langue" to "fr",
+        "langue" to "ht",
         "re_imprimer_fiche" to "oui",
         "voir_fiche_gagnant" to "oui",
         "barecode" to "non",
@@ -30,6 +30,7 @@ object TenantRules {
         "interuption_limite" to "non",
         "interval_minute_eliminer_fiche" to "5",
         "eliminer_sans_confirmation" to "non",
+        "vendeur_peut_eliminer" to "oui",
         "kantite_boul" to "100",
         "kantite_mariaj" to "100",
         "kantite_loto3" to "100",
@@ -78,6 +79,8 @@ object TenantRules {
     // ----- Anilasyon -----
     val cancelMinutes: Int get() = int("interval_minute_eliminer_fiche")
     val cancelWithoutConfirm: Boolean get() = on("eliminer_sans_confirmation")
+    /** Mon compte → "Vandè ka elimine fich": non = bouton Elimine a pa parèt ditou */
+    val agentCanCancel: Boolean get() = on("vendeur_peut_eliminer")
 
     // ----- Kantite maksimòm pa fich (0 = pa gen limit) -----
     fun maxPerFiche(category: String): Int = when (category.uppercase()) {
