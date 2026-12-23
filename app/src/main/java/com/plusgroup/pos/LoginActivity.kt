@@ -271,6 +271,8 @@ class LoginActivity : BaseActivity() {
                 // Sove token tanporèman — nesesè pou apèl registerDevice pi ba a,
                 // paske entèsèptè a mete l nan header Authorization la.
                 session.saveToken(token)
+                // Nouvo koneksyon (ka yon lòt ajan / lòt bolèt): pa kenbe tiraj ansyen sesyon an
+                com.plusgroup.pos.util.DataCache.clear(applicationContext)
                 // Pou APK a ka renouvle token an otomatikman (pa rekonekte chak 15 minit)
                 session.saveRefreshToken(res.body()!!.data?.refreshToken)
 

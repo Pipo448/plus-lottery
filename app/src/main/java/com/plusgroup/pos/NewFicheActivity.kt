@@ -275,14 +275,15 @@ class NewFicheActivity : BaseActivity() {
     private var prefillApplied = false
 
     private fun loadDrawsAndGames() {
-        // 1) TOUSWIT: sa ki deja nan memwa (akèy la prechaje yo)
+        // 1) TOUSWIT: sa ki deja nan memwa oswa sou aparèy la (akèy la prechaje yo)
+        DataCache.warm(applicationContext)
         val cachedDraws = DataCache.openDraws()
         val cachedGames = DataCache.games()
-        if (cachedDraws.isNotEmpty() && cachedGames.isNotEmpty()) {
+        if (cachedDraws.isNotEmpty()) {
             applyDrawsAndGames(cachedDraws, cachedGames)
         }
 
-        // 2) An awyè plan: dènye vèsyon sèvè a
+        // 2) An awyè plan: dènye vèsyon sèvè a (plizyè esè si siyal la fèb)
         lifecycleScope.launch {
             val ok = DataCache.refresh(applicationContext)
             if (ok) {
@@ -429,9 +430,34 @@ class NewFicheActivity : BaseActivity() {
         else -> "BORLETTE"
     }
 
+    private var drawsLoading = false
+
     private fun showDrawPicker() {
+        // Retire tiraj ki fèmen depi lis la te chaje (ajan an te kite ekran an louvri)
+        if (openDraws.isNotEmpty()) {
+            val still = DataCache.openDraws().map { it.id }.toSet()
+            if (still.isNotEmpty()) openDraws = openDraws.filter { it.id in still }
+        }
         if (openDraws.isEmpty()) {
-            Toast.makeText(this, com.plusgroup.pos.util.Lang.tr("Pa gen tiraj ouvè kounye a"), Toast.LENGTH_SHORT).show()
+            // Lis la vid (siyal fèb lè app la te retounen): eseye chaje l kounye a,
+            // epi louvri chwa a poukont li lè tiraj yo rive.
+            if (drawsLoading) {
+                Toast.makeText(this, com.plusgroup.pos.util.Lang.tr("Ap chache tiraj yo..."), Toast.LENGTH_SHORT).show()
+                return
+            }
+            drawsLoading = true
+            Toast.makeText(this, com.plusgroup.pos.util.Lang.tr("Ap chache tiraj yo..."), Toast.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                val ok = try { DataCache.refresh(applicationContext, attempts = 4) } catch (_: Exception) { false }
+                drawsLoading = false
+                if (isFinishing || isDestroyed) return@launch
+                if (ok) applyDrawsAndGames(DataCache.openDraws(), DataCache.games())
+                when {
+                    openDraws.isNotEmpty() -> showDrawPicker()
+                    ok -> Toast.makeText(this@NewFicheActivity, com.plusgroup.pos.util.Lang.tr("Pa gen tiraj ouvè kounye a"), Toast.LENGTH_SHORT).show()
+                    else -> Toast.makeText(this@NewFicheActivity, com.plusgroup.pos.util.Lang.tr("Pa t ka chaje tiraj yo. Verifye entènèt la."), Toast.LENGTH_LONG).show()
+                }
+            }
             return
         }
         val names = openDraws.map { com.plusgroup.pos.util.DrawFlag.label(it.name ?: it.id, it.rd) }.toTypedArray()
@@ -752,6 +778,13 @@ class NewFicheActivity : BaseActivity() {
         TenantBranding.ensureCached(applicationContext)
         applyRules()
         // Paramèt yo ka chanje sou web la: rafrechi (chak 2 minit maks) epi reaplike
+        // Ajan an retounen nan app la apre yon ti tan: rafrechi tiraj yo an awyè plan
+        // (lis aktyèl la rete sou ekran an pandan l ap chaje)
+        if (System.currentTimeMillis() - DataCache.loadedAt() > 60_000L && !drawsLoading) {
+            lifecycleScope.launch {
+                if (DataCache.refresh(applicationContext)) applyDrawsAndGames(DataCache.openDraws(), DataCache.games())
+            }
+        }
         lifecycleScope.launch {
             TenantBranding.load(applicationContext)
             com.plusgroup.pos.util.FreeMariage.load(applicationContext)

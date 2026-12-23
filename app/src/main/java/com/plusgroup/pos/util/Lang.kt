@@ -349,6 +349,7 @@ object Lang {
         "Pa gen tiraj ouvè kounye a" to "Aucun tirage ouvert en ce moment",
         "Pa gen tiraj ouvè kounye a." to "Aucun tirage ouvert en ce moment.",
         "Pa t ka chaje tiraj yo. Verifye entènèt la." to "Impossible de charger les tirages. Vérifiez Internet.",
+        "Ap chache tiraj yo..." to "Chargement des tirages...",
         "Revè: boul 2 chif sèlman (egz. 35 → 53)" to "Revers : boules à 2 chiffres seulement (ex. 35 → 53)",
         "Fich enprime avèk siksè!" to "Fiche imprimée avec succès !",
         "Fich voye bay enprimant lan" to "Fiche envoyée à l’imprimante",

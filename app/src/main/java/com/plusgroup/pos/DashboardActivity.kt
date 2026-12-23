@@ -233,10 +233,16 @@ class DashboardActivity : BaseActivity() {
     private fun showTirajDisponib() {
         lifecycleScope.launch {
             try {
-                val api = ApiClient.getService(applicationContext)
-                val draws = api.getDraws("open").body()?.data.orEmpty()
-                    .filter { !it.name.isNullOrBlank() }
+                // Siyal fèb: plizyè esè; si rezo a pa reponn, itilize dènye lis jodi a ki sou aparèy la
+                val c = com.plusgroup.pos.util.DataCache
+                c.warm(applicationContext)
+                val ok = if (c.openDraws().isEmpty() || System.currentTimeMillis() - c.loadedAt() > 60_000L) c.refresh(applicationContext) else true
+                val draws = c.openDraws().filter { !it.name.isNullOrBlank() }
 
+                if (draws.isEmpty() && !ok) {
+                    Toast.makeText(this@DashboardActivity, com.plusgroup.pos.util.Lang.tr("Pa t ka chaje tiraj yo. Verifye entènèt la."), Toast.LENGTH_LONG).show()
+                    return@launch
+                }
                 if (draws.isEmpty()) {
                     MaterialAlertDialogBuilder(this@DashboardActivity)
                         .setTitle(com.plusgroup.pos.util.Lang.tr("Tiraj disponib"))
