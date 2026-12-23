@@ -298,13 +298,18 @@ class BluetoothPrinterHelper {
             if (idx > 0) write(feed(1))
             // Non tiraj la sèlman (total la parèt yon sèl fwa anba)
             write(textLine(sec.drawName))
-            val colRows = if (columns) ReceiptLabels.columnRows(sec.lines, ReceiptLabels.lineWidth) else emptyList()
+            // Liy yo ranje pa jwèt: BO → MA → L3 → L4 → L5 → MG, ak separatè ant gwoup yo
+            val groups = ReceiptLabels.groupByGame(sec.lines)
+            val colRows = if (columns) ReceiptLabels.columnRowsGrouped(groups, ReceiptLabels.lineWidth) else emptyList()
             if (colRows.isNotEmpty()) {
                 // 2 kolòn: mwens papye
                 for (row in colRows) write(textLine(row))
             } else {
-                for ((code, numero, prix) in sec.lines) {
-                    write(textLine(twoColumnLine("$code   $numero", prix, ReceiptLabels.lineWidth)))
+                groups.forEachIndexed { gi, g ->
+                    if (gi > 0) write(textLine("-".repeat(ReceiptLabels.lineWidth)))
+                    for ((code, numero, prix) in g) {
+                        write(textLine(twoColumnLine("$code   $numero", prix, ReceiptLabels.lineWidth)))
+                    }
                 }
             }
         }

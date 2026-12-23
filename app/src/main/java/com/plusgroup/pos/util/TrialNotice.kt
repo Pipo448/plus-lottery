@@ -18,7 +18,7 @@ import java.util.Locale
 object TrialNotice {
     private const val PREFS = "plus_trial"
     private const val PHONE = "+50942449024"
-    private const val WA = "50942449024"
+    private const val WA = "16564001574" // WhatsApp entènasyonal Plus Group (apèl: PHONE)
 
     suspend fun check(activity: Activity) {
         val st = try {

@@ -46,6 +46,32 @@ object ReceiptLabels {
      * - Kolòn gòch la plen anvan (lekti anwo → anba, apre sa kolòn dwat la).
      * - Si yon liy pa antre nan mwatye a, lis la vid → resi a rete sou 1 kolòn.
      */
+    // ---------------------------------------------------------------------
+    // Lòd jwèt yo sou fich la (kèlkeswa lòd ajan an te tape yo):
+    //   BO → MA → L3 (LT) → L4 → L5 → MG, ak yon liy separatè ant chak gwoup.
+    private val GAME_ORDER = mapOf("BO" to 0, "MA" to 1, "LT" to 2, "L3" to 2, "L4" to 3, "L5" to 4, "MG" to 5)
+    private fun rank(code: String) = GAME_ORDER[code.trim().uppercase()] ?: 6
+
+    /** Liy yo ranje pa jwèt (lòd la anwo a), separe an gwoup. Lòd ajan an rete anndan chak gwoup. */
+    fun groupByGame(lines: List<Triple<String, String, String>>): List<List<Triple<String, String, String>>> =
+        lines.withIndex()
+            .sortedWith(compareBy({ rank(it.value.first) }, { it.index }))
+            .map { it.value }
+            .groupBy { rank(it.first) }
+            .values.toList()
+
+    /** 2 kolòn, gwoup pa gwoup (antèt la yon sèl fwa, liy "-" ant gwoup yo). Lis vid = fè 1 kolòn. */
+    fun columnRowsGrouped(groups: List<List<Triple<String, String, String>>>, width: Int): List<String> {
+        val out = ArrayList<String>()
+        groups.forEachIndexed { gi, g ->
+            val rows = columnRows(g, width)
+            if (rows.isEmpty()) return emptyList()
+            if (gi > 0) out += "-".repeat(width)
+            out += if (gi == 0) rows else rows.drop(1)
+        }
+        return out
+    }
+
     fun columnRows(lines: List<Triple<String, String, String>>, width: Int): List<String> {
         if (lines.isEmpty()) return emptyList()
         val gap = 2

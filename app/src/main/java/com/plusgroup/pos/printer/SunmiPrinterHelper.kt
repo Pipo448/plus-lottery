@@ -339,7 +339,9 @@ class SunmiPrinterHelper(private val context: Context) {
                     // Non tiraj la sèlman (total la parèt yon sèl fwa anba)
                     svc.printSafe("${sec.drawName}\n", null, fs(26f), null)
                     pause()
-                    val colRows = if (columns) ReceiptLabels.columnRows(sec.lines, ReceiptLabels.lineWidth) else emptyList()
+                    // Liy yo ranje pa jwèt: BO → MA → L3 → L4 → L5 → MG, ak separatè ant gwoup yo
+                    val groups = ReceiptLabels.groupByGame(sec.lines)
+                    val colRows = if (columns) ReceiptLabels.columnRowsGrouped(groups, ReceiptLabels.lineWidth) else emptyList()
                     if (colRows.isNotEmpty()) {
                         // 2 kolòn: mwens papye
                         for (row in colRows) {
@@ -347,9 +349,15 @@ class SunmiPrinterHelper(private val context: Context) {
                             pause()
                         }
                     } else {
-                        for ((code, numero, prix) in sec.lines) {
-                            svc.printSafe(twoColumnLine("$code   $numero", prix, ReceiptLabels.lineWidth) + "\n", null, fs(24f), null)
-                            pause()
+                        groups.forEachIndexed { gi, g ->
+                            if (gi > 0) {
+                                svc.printSafe("-".repeat(ReceiptLabels.lineWidth) + "\n", null, fs(24f), null)
+                                pause()
+                            }
+                            for ((code, numero, prix) in g) {
+                                svc.printSafe(twoColumnLine("$code   $numero", prix, ReceiptLabels.lineWidth) + "\n", null, fs(24f), null)
+                                pause()
+                            }
                         }
                     }
                 }
