@@ -298,10 +298,9 @@ class SunmiPrinterHelper(private val context: Context) {
                     try {
                         svc.setAlignment(1, null)
                         pause()
+                        // Pa gen liy vid apre logo a: non bolèt la kole anba l
                         svc.printBitmap(logo, null); pause(150); forceLatinCodepage(svc)
                         pause(120)
-                        blankLine(svc)
-                        pause()
                     } catch (e: Exception) {
                         Log.w(TAG, "Logo a pa t enprime", e)
                     }
@@ -379,23 +378,30 @@ class SunmiPrinterHelper(private val context: Context) {
                     svc.printSafe(ReceiptLabels.draws(secs.size) + "\n", null, fs(24f), null)
                     pause()
                 }
-                // TOTAL: sèl montan anba a, an gra epi pi gwo pase rès tèks la
-                try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x01), null) } catch (_: Exception) {}
-                pause()
-                svc.printSafe(twoColumnLine(ReceiptLabels.total, grandTotal, totalWidth()) + "\n", null, fs(32f), null)
-                pause()
-                try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x00), null); pause(40); forceLatinCodepage(svc) } catch (_: Exception) {}
-                pause()
-                blankLine(svc)
-                pause()
+                // TOTAL: touswit anba dènye liy separatè a, GWO, AN GRA, montan an
+                // kole sou bò dwat (menm lajè ak liy "----" yo). Li desinen kòm
+                // imaj: sou V2 a, ESC E (gra) pa mache epi lajè font 32 la pa egzak.
+                val totalBmp = totalLineBitmap(ReceiptLabels.total, grandTotal)
+                if (totalBmp != null) {
+                    svc.setAlignment(1, null)
+                    pause()
+                    svc.printBitmap(totalBmp, null)
+                    pause(150)
+                    forceLatinCodepage(svc)
+                    pause()
+                } else {
+                    svc.printSafe(twoColumnLine(ReceiptLabels.total, grandTotal, totalWidth()) + "\n", null, fs(32f), null)
+                    pause()
+                }
 
                 svc.setAlignment(1, null)
                 pause()
                 if (footerMessage.isNotBlank()) {
-                    svc.printSafe("$footerMessage\n", null, fs(24f), null)
-                    pause()
-                    blankLine(svc)
-                    pause()
+                    // Koupe sou MO antye ("fois", "Merci" pa separe ankò)
+                    for (l in wrapWords(footerMessage, ReceiptLabels.lineWidth)) {
+                        svc.printSafe(l + "\n", null, fs(24f), null)
+                        pause()
+                    }
                 }
 
                 // Mon compte → "Kòd ba sou fich": aktive → kòd ba; etenn → pa gen kòd.
@@ -405,11 +411,13 @@ class SunmiPrinterHelper(private val context: Context) {
                     try {
                         svc.setAlignment(1, null)
                         pause()
-                        svc.printBarCode(bc, 5, 80, 2, 2, null) // 5 = ITF, tèks anba
+                        // San tèks enprimant lan (li te mete "厂" devan nimewo a);
+                        // nou enprime nimewo a nou menm anba kòd ba a.
+                        svc.printBarCode(bc, 5, 70, 2, 0, null) // 5 = ITF
                         pause(120)
                         forceLatinCodepage(svc)
                         pause()
-                        blankLine(svc)
+                        svc.printSafe(bc + "\n", null, fs(22f), null)
                         pause()
                         barcodeOk = true
                     } catch (e: Exception) {
@@ -593,11 +601,58 @@ class SunmiPrinterHelper(private val context: Context) {
     /** Gwosè lèt dapre Mon compte → "Gwosè enprimant" (piti / nòmal / gwo). */
     // Papye apre kòd ba a: V2 a pa gen lam koupe — moun nan chire papye a sou
     // ba metal la. 9 liy fè kòd ba a pase ba a nèt (5 te koupe l nan mitan).
-    private val TAIL_LINES = 9
+    private val TAIL_LINES = 8
 
     private fun fs(v: Float): Float = v * com.plusgroup.pos.util.TenantRules.printScale
 
     /** Kantite karaktè sou liy TOTAL la (font 32 olye de 24 → mwens karaktè). */
+    /**
+     * Liy TOTAL la kòm imaj (384 pwen = lajè papye 58 mm): "Total" agoch,
+     * montan an adwat, an gra, pi gwo pase rès fich la.
+     */
+    private fun totalLineBitmap(label: String, amount: String): Bitmap? = try {
+        val w = 384
+        val size = 34f * com.plusgroup.pos.util.TenantRules.printScale
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK
+            textSize = size
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+            isFakeBoldText = true
+        }
+        val fm = paint.fontMetrics
+        val h = (fm.descent - fm.ascent + 6).toInt()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawColor(android.graphics.Color.WHITE)
+        val y = 3 - fm.ascent
+        val amt = Money.printable(amount)
+        c.drawText(Money.printable(label), 2f, y, paint)
+        c.drawText(amt, w - 2f - paint.measureText(amt), y, paint)
+        bmp
+    } catch (e: Exception) {
+        Log.w(TAG, "Total bitmap", e); null
+    }
+
+    /** Koupe yon tèks an liy ki pa depase [width] karaktè, SAN koupe yon mo an de. */
+    private fun wrapWords(text: String, width: Int): List<String> {
+        val out = ArrayList<String>()
+        for (para in text.split('\n')) {
+            var line = StringBuilder()
+            for (word in para.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+                var wd = word
+                while (wd.length > width) { // mo ki pi long pase liy lan (raman)
+                    if (line.isNotEmpty()) { out += line.toString(); line = StringBuilder() }
+                    out += wd.take(width); wd = wd.drop(width)
+                }
+                if (line.isEmpty()) line.append(wd)
+                else if (line.length + 1 + wd.length <= width) line.append(' ').append(wd)
+                else { out += line.toString(); line = StringBuilder(wd) }
+            }
+            if (line.isNotEmpty()) out += line.toString()
+        }
+        return out
+    }
+
     private fun totalWidth(): Int = (ReceiptLabels.lineWidth * 24) / 32
 
     private fun twoColumnLine(left: String, right: String, width: Int = 32): String {

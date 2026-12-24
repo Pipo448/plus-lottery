@@ -34,6 +34,13 @@ object ApiClient {
         currentBase = null
     }
 
+    @Volatile private var cachedDeviceId: String? = null
+    private fun deviceIdHeader(context: Context): String? = cachedDeviceId ?: try {
+        // OkHttp refize karaktè ki pa ASCII nan yon header: kenbe lèt, chif, . _ : - sèlman
+        com.plusgroup.pos.util.DeviceIdHelper.getDeviceId(context).filter { it.isLetterOrDigit() && it.code < 128 || it in "._:-" }.take(80)
+            .takeIf { it.isNotBlank() }?.also { cachedDeviceId = it }
+    } catch (_: Exception) { null }
+
     fun getService(context: Context): ApiService {
         val wanted = ServerConfig.apiUrl(context.applicationContext)
         if (retrofit == null || wanted != currentBase) {
@@ -46,6 +53,8 @@ object ApiClient {
                 if (!token.isNullOrEmpty()) {
                     request.header("Authorization", "Bearer $token")
                 }
+                // Traçabilité: panel la wè sou ki aparèy chak vant / anilasyon / peman fèt
+                deviceIdHeader(appContext)?.let { request.header("X-Device-Id", it) }
                 val resp = chain.proceed(request.build())
                 // Lè sèvè a → dekalaj pou resi yo ak tiraj yo (pa fè konfyans lè telefòn nan)
                 com.plusgroup.pos.util.ServerClock.syncFromHttpDate(resp.headers.getDate("Date"))
