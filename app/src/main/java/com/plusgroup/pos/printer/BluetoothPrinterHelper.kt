@@ -268,8 +268,8 @@ class BluetoothPrinterHelper {
         write(sizeMode()) // Mon compte → "Gwosè enprimant"
         write(alignCenter())
         if (logo != null) {
+            // Pa gen liy vid apre logo a: non bolèt la kole anba l
             write(rasterImage(logo))
-            write(feed(1))
         }
         write(boldOn())
         write(textLine(companyName))
@@ -316,19 +316,20 @@ class BluetoothPrinterHelper {
 
         write(textLine("-".repeat(ReceiptLabels.lineWidth)))
         if (secs.size > 1) write(textLine(ReceiptLabels.draws(secs.size)))
-        // TOTAL: sèl montan anba a, an gra + wotè doub
+        // TOTAL: touswit anba dènye separatè a, GWO (lajè + wotè doub), an gra,
+        // montan an kole sou bò dwat (lajè doub → mwatye karaktè sou liy lan)
+        write(alignLeft())
         write(boldOn())
-        write(byteArrayOf(0x1B, 0x21, 0x18)) // gra + wotè doub
-        write(textLine(twoColumnLine(ReceiptLabels.total, grandTotal, ReceiptLabels.lineWidth)))
+        write(byteArrayOf(0x1B, 0x21, 0x38)) // gra + wotè doub + lajè doub
+        write(textLine(twoColumnLine(ReceiptLabels.total, grandTotal, 16))) // font A lajè doub: 16 karaktè sou 58 mm
         write(sizeMode())
         write(boldOff())
-        write(feed(1))
 
         write(alignCenter())
         if (footerMessage.isNotBlank()) {
-            write(textLine(footerMessage))
+            // Koupe sou MO antye ("fois", "Merci" pa separe ankò)
+            for (l in ReceiptLabels.wrapWords(footerMessage, ReceiptLabels.lineWidth)) write(textLine(l))
         }
-        write(feed(1))
 
         // Kòd ba OLYE kòd QR (mwens papye). QR sèlman si kòd ba a pa posib.
         // Mon compte → "Kòd ba sou fich": aktive → yon kòd ba; etenn → PA GEN OKENN KÒD.
@@ -339,7 +340,8 @@ class BluetoothPrinterHelper {
         }
         write(normalMode())
 
-        write(feed(3))
+        // Ase papye pou kòd ba a depase ba pou chire a (enprimant san lam)
+        write(feed(4))
         write(cutPaper())
     }
 

@@ -156,6 +156,9 @@ class SunmiPrinterHelper(private val context: Context) {
      * "mojibake" (tèks Latin ki tradui an senbòl Chinwa) ki rive lè
      * enprimant lan rete sou yon kodpaj GBK/CJK pa default.
      */
+    // ATANSYON: voye l SÈLMAN touswit apre printerInit(), anvan okenn imaj.
+    // Apre yon logo / Total / kòd ba, sèvis V2 a trete imaj la pita, men
+    // kòmand sa a pase anvan epi li enprime yon "厐" bò kote imaj la.
     private fun forceLatinCodepage(svc: IWoyouService) {
         try {
             svc.sendRAWData(byteArrayOf(0x1B, 0x74, 0x00), null)
@@ -299,7 +302,7 @@ class SunmiPrinterHelper(private val context: Context) {
                         svc.setAlignment(1, null)
                         pause()
                         // Pa gen liy vid apre logo a: non bolèt la kole anba l
-                        svc.printBitmap(logo, null); pause(150); forceLatinCodepage(svc)
+                        svc.printBitmap(logo, null); pause(150)
                         pause(120)
                     } catch (e: Exception) {
                         Log.w(TAG, "Logo a pa t enprime", e)
@@ -387,8 +390,6 @@ class SunmiPrinterHelper(private val context: Context) {
                     pause()
                     svc.printBitmap(totalBmp, null)
                     pause(150)
-                    forceLatinCodepage(svc)
-                    pause()
                 } else {
                     svc.printSafe(twoColumnLine(ReceiptLabels.total, grandTotal, totalWidth()) + "\n", null, fs(32f), null)
                     pause()
@@ -398,7 +399,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 pause()
                 if (footerMessage.isNotBlank()) {
                     // Koupe sou MO antye ("fois", "Merci" pa separe ankò)
-                    for (l in wrapWords(footerMessage, ReceiptLabels.lineWidth)) {
+                    for (l in ReceiptLabels.wrapWords(footerMessage, ReceiptLabels.lineWidth)) {
                         svc.printSafe(l + "\n", null, fs(24f), null)
                         pause()
                     }
@@ -413,12 +414,9 @@ class SunmiPrinterHelper(private val context: Context) {
                         pause()
                         // San tèks enprimant lan (li te mete "厂" devan nimewo a);
                         // nou enprime nimewo a nou menm anba kòd ba a.
+                        // Pa gen nimewo anba kòd ba a: nimewo fich la deja anlè fich la
                         svc.printBarCode(bc, 5, 70, 2, 0, null) // 5 = ITF
                         pause(120)
-                        forceLatinCodepage(svc)
-                        pause()
-                        svc.printSafe(bc + "\n", null, fs(22f), null)
-                        pause()
                         barcodeOk = true
                     } catch (e: Exception) {
                         Log.w(TAG, "Kòd ba a pa t enprime", e)
@@ -480,7 +478,7 @@ class SunmiPrinterHelper(private val context: Context) {
                     try {
                         svc.setAlignment(1, null)
                         pause()
-                        svc.printBitmap(logo, null); pause(150); forceLatinCodepage(svc)
+                        svc.printBitmap(logo, null); pause(150)
                         pause(120)
                         blankLine(svc)
                         pause()
@@ -559,7 +557,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 if (logo != null) {
                     try {
                         svc.setAlignment(1, null); pause()
-                        svc.printBitmap(logo, null); pause(150); forceLatinCodepage(svc); pause(120)
+                        svc.printBitmap(logo, null); pause(150); pause(120)
                         blankLine(svc); pause()
                     } catch (e: Exception) {
                         Log.w(TAG, "Logo a pa t enprime", e)
@@ -576,7 +574,7 @@ class SunmiPrinterHelper(private val context: Context) {
                     val size = if (line.style == ReceiptLine.Style.BIG) fs(34f) else fs(24f)
                     svc.printSafe(line.text + "\n", null, size, null); pause()
                     if (dark) { try { svc.sendRAWData(byteArrayOf(0x1B, 0x47, 0x00), null) } catch (_: Exception) {}; pause() }
-                    if (bold) { try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x00), null); pause(40); forceLatinCodepage(svc) } catch (_: Exception) {}; pause() }
+                    if (bold) { try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x00), null) } catch (_: Exception) {}; pause() }
                 }
                 ParyajReceiptFormat.body(r, width).forEach(::emit)
                 val qr = r.qrData
@@ -631,26 +629,6 @@ class SunmiPrinterHelper(private val context: Context) {
         bmp
     } catch (e: Exception) {
         Log.w(TAG, "Total bitmap", e); null
-    }
-
-    /** Koupe yon tèks an liy ki pa depase [width] karaktè, SAN koupe yon mo an de. */
-    private fun wrapWords(text: String, width: Int): List<String> {
-        val out = ArrayList<String>()
-        for (para in text.split('\n')) {
-            var line = StringBuilder()
-            for (word in para.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }) {
-                var wd = word
-                while (wd.length > width) { // mo ki pi long pase liy lan (raman)
-                    if (line.isNotEmpty()) { out += line.toString(); line = StringBuilder() }
-                    out += wd.take(width); wd = wd.drop(width)
-                }
-                if (line.isEmpty()) line.append(wd)
-                else if (line.length + 1 + wd.length <= width) line.append(' ').append(wd)
-                else { out += line.toString(); line = StringBuilder(wd) }
-            }
-            if (line.isNotEmpty()) out += line.toString()
-        }
-        return out
     }
 
     private fun totalWidth(): Int = (ReceiptLabels.lineWidth * 24) / 32

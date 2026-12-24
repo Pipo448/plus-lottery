@@ -245,7 +245,7 @@ object TenantBranding {
         fun ink(c: Int): Boolean {
             if (Color.alpha(c) < 40) return false
             val l = Color.red(c) * 0.299f + Color.green(c) * 0.587f + Color.blue(c) * 0.114f
-            return l < 235f
+            return l < 200f // gri pal (bri JPEG, fon) pa konte: li pa enprime
         }
         var top = -1; var bottom = -1; var left = w; var right = -1
         for (y in 0 until h) {
