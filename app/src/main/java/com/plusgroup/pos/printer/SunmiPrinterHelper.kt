@@ -126,8 +126,19 @@ class SunmiPrinterHelper(private val context: Context) {
         }
     }
 
+
+    /**
+     * Liy vid ANDAN fich la. Pa itilize lineWrap(1) la: sou SUNMI V2 (Android 7),
+     * premye tèks ki vini apre yon lineWrap() soti ak 1-2 karaktè chinwa
+     * ("≤厂NEO LOTTO", "≤Fiche"…). Yon "\n" nòmal pa gen pwoblèm sa a.
+     */
+    private fun blankLine(svc: IWoyouService) {
+        svc.printSafe("\n", null, fs(24f), null)
+        pause(40)
+    }
+
     /** Ti délè ant chak kòmand AIDL — evite "race condition" mojibake. */
-    private fun pause(ms: Long = 15) {
+    private fun pause(ms: Long = 30) {
         try {
             Thread.sleep(ms)
         } catch (_: InterruptedException) {
@@ -212,7 +223,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 pause()
                 svc.printSafe("BONNE CHANCE!\n", null, 24f, null)
                 pause()
-                svc.lineWrap(1, null)
+                blankLine(svc)
                 pause()
 
                 svc.setAlignment(0, null)
@@ -225,14 +236,14 @@ class SunmiPrinterHelper(private val context: Context) {
                 pause()
                 svc.printSafe("Montan: $betAmount HTG\n", null, 24f, null)
                 pause()
-                svc.lineWrap(1, null)
+                blankLine(svc)
                 pause()
 
                 svc.setAlignment(1, null)
                 pause()
                 svc.printQRCode(ticketNumber, 8, 0, null)
                 pause()
-                svc.lineWrap(1, null)
+                blankLine(svc)
                 pause()
                 svc.printSafe("$footerMessage\n", null, 24f, null)
                 pause()
@@ -287,9 +298,9 @@ class SunmiPrinterHelper(private val context: Context) {
                     try {
                         svc.setAlignment(1, null)
                         pause()
-                        svc.printBitmap(logo, null)
+                        svc.printBitmap(logo, null); pause(150); forceLatinCodepage(svc)
                         pause(120)
-                        svc.lineWrap(1, null)
+                        blankLine(svc)
                         pause()
                     } catch (e: Exception) {
                         Log.w(TAG, "Logo a pa t enprime", e)
@@ -324,7 +335,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 pause()
                 svc.printSafe("Ticket: $dateTimeText\n", null, fs(24f), null)
                 pause()
-                svc.lineWrap(1, null)
+                blankLine(svc)
                 pause()
 
                 svc.printSafe("${ReceiptLabels.fiche}: $ficheNumber\n", null, fs(24f), null)
@@ -333,7 +344,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 pause()
                 secs.forEachIndexed { idx, sec ->
                     if (idx > 0) {
-                        svc.lineWrap(1, null)
+                        blankLine(svc)
                         pause()
                     }
                     // Non tiraj la sèlman (total la parèt yon sèl fwa anba)
@@ -373,9 +384,9 @@ class SunmiPrinterHelper(private val context: Context) {
                 pause()
                 svc.printSafe(twoColumnLine(ReceiptLabels.total, grandTotal, totalWidth()) + "\n", null, fs(32f), null)
                 pause()
-                try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x00), null) } catch (_: Exception) {}
+                try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x00), null); pause(40); forceLatinCodepage(svc) } catch (_: Exception) {}
                 pause()
-                svc.lineWrap(1, null)
+                blankLine(svc)
                 pause()
 
                 svc.setAlignment(1, null)
@@ -383,7 +394,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 if (footerMessage.isNotBlank()) {
                     svc.printSafe("$footerMessage\n", null, fs(24f), null)
                     pause()
-                    svc.lineWrap(1, null)
+                    blankLine(svc)
                     pause()
                 }
 
@@ -395,8 +406,10 @@ class SunmiPrinterHelper(private val context: Context) {
                         svc.setAlignment(1, null)
                         pause()
                         svc.printBarCode(bc, 5, 80, 2, 2, null) // 5 = ITF, tèks anba
+                        pause(120)
+                        forceLatinCodepage(svc)
                         pause()
-                        svc.lineWrap(1, null)
+                        blankLine(svc)
                         pause()
                         barcodeOk = true
                     } catch (e: Exception) {
@@ -408,14 +421,14 @@ class SunmiPrinterHelper(private val context: Context) {
                 if (bc != null && !barcodeOk && !qrData.isNullOrBlank()) {
                     svc.printQRCode(qrData, 8, 0, null)
                     pause()
-                    svc.lineWrap(1, null)
+                    blankLine(svc)
                     pause()
                 }
 
                 // Délè final pi gwo — asire tout papye a fizikman soti
                 // anvan koupe a, sinon rès la rete kwense anndan.
                 // Ase papye pou fich la depase lam koupe a, san gaspiye tan
-                svc.lineWrap(5, null)
+                svc.lineWrap(TAIL_LINES, null)
                 pause(80)
                 svc.cutpaper(null)
             } catch (e: RemoteException) {
@@ -459,9 +472,9 @@ class SunmiPrinterHelper(private val context: Context) {
                     try {
                         svc.setAlignment(1, null)
                         pause()
-                        svc.printBitmap(logo, null)
+                        svc.printBitmap(logo, null); pause(150); forceLatinCodepage(svc)
                         pause(120)
-                        svc.lineWrap(1, null)
+                        blankLine(svc)
                         pause()
                     } catch (e: Exception) {
                         Log.w(TAG, "Logo a pa t enprime", e)
@@ -485,7 +498,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 }
                 svc.printSafe("$reportTitle\n", null, 26f, null)
                 pause()
-                svc.lineWrap(1, null)
+                blankLine(svc)
                 pause()
 
                 svc.setAlignment(0, null)
@@ -538,8 +551,8 @@ class SunmiPrinterHelper(private val context: Context) {
                 if (logo != null) {
                     try {
                         svc.setAlignment(1, null); pause()
-                        svc.printBitmap(logo, null); pause(120)
-                        svc.lineWrap(1, null); pause()
+                        svc.printBitmap(logo, null); pause(150); forceLatinCodepage(svc); pause(120)
+                        blankLine(svc); pause()
                     } catch (e: Exception) {
                         Log.w(TAG, "Logo a pa t enprime", e)
                     }
@@ -555,18 +568,18 @@ class SunmiPrinterHelper(private val context: Context) {
                     val size = if (line.style == ReceiptLine.Style.BIG) fs(34f) else fs(24f)
                     svc.printSafe(line.text + "\n", null, size, null); pause()
                     if (dark) { try { svc.sendRAWData(byteArrayOf(0x1B, 0x47, 0x00), null) } catch (_: Exception) {}; pause() }
-                    if (bold) { try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x00), null) } catch (_: Exception) {}; pause() }
+                    if (bold) { try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x00), null); pause(40); forceLatinCodepage(svc) } catch (_: Exception) {}; pause() }
                 }
                 ParyajReceiptFormat.body(r, width).forEach(::emit)
                 val qr = r.qrData
                 if (!qr.isNullOrBlank()) {
-                    svc.lineWrap(1, null); pause()
+                    blankLine(svc); pause()
                     svc.setAlignment(1, null); pause()
                     svc.printQRCode(qr, 8, 0, null); pause(120)
-                    svc.lineWrap(1, null); pause()
+                    blankLine(svc); pause()
                 }
                 ParyajReceiptFormat.after(r, width).forEach(::emit)
-                svc.lineWrap(5, null)
+                svc.lineWrap(TAIL_LINES, null)
                 pause(80)
                 svc.cutpaper(null)
             } catch (e: RemoteException) {
@@ -578,6 +591,10 @@ class SunmiPrinterHelper(private val context: Context) {
     // Aliyen tèks agoch ak yon valè adwat sou menm liy (menm lojik ak
     // BluetoothPrinterHelper, sipoze lajè ~32 karaktè).
     /** Gwosè lèt dapre Mon compte → "Gwosè enprimant" (piti / nòmal / gwo). */
+    // Papye apre kòd ba a: V2 a pa gen lam koupe — moun nan chire papye a sou
+    // ba metal la. 9 liy fè kòd ba a pase ba a nèt (5 te koupe l nan mitan).
+    private val TAIL_LINES = 9
+
     private fun fs(v: Float): Float = v * com.plusgroup.pos.util.TenantRules.printScale
 
     /** Kantite karaktè sou liy TOTAL la (font 32 olye de 24 → mwens karaktè). */

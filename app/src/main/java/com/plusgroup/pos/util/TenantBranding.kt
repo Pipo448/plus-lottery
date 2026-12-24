@@ -195,7 +195,7 @@ object TenantBranding {
     fun logoForPrint(context: Context): Bitmap? {
         if (!printLogo) return null
         printBitmap?.let { return it }
-        val src = logo(context) ?: return null
+        val src = trimBlank(logo(context) ?: return null)
         // Lajè maks PRINT_WIDTH, wotè maks PRINT_MAX_HEIGHT (pa gaspiye papye)
         val ratio = minOf(PRINT_WIDTH.toFloat() / src.width, PRINT_MAX_HEIGHT.toFloat() / src.height)
         val logoW = (src.width * ratio).toInt().coerceAtLeast(8)
@@ -232,6 +232,38 @@ object TenantBranding {
         out.setPixels(px, 0, w, 0, 0, w, h)
         printBitmap = out
         return out
+    }
+
+    /**
+     * Retire bòdi blan / transparan ki antoure logo a. San sa, anpil logo (PNG
+     * ak gwo maj) fè yon gwo espas blan anlè fich la epi yo gaspiye papye.
+     */
+    private fun trimBlank(src: Bitmap): Bitmap {
+        val w = src.width; val h = src.height
+        if (w < 4 || h < 4) return src
+        val row = IntArray(w)
+        fun ink(c: Int): Boolean {
+            if (Color.alpha(c) < 40) return false
+            val l = Color.red(c) * 0.299f + Color.green(c) * 0.587f + Color.blue(c) * 0.114f
+            return l < 235f
+        }
+        var top = -1; var bottom = -1; var left = w; var right = -1
+        for (y in 0 until h) {
+            src.getPixels(row, 0, w, 0, y, w, 1)
+            var any = false
+            for (x in 0 until w) if (ink(row[x])) {
+                any = true
+                if (x < left) left = x
+                if (x > right) right = x
+            }
+            if (any) { if (top < 0) top = y; bottom = y }
+        }
+        if (top < 0 || right < left) return src // imaj vid: kite l jan l ye
+        val pad = 2
+        val x0 = (left - pad).coerceAtLeast(0); val y0 = (top - pad).coerceAtLeast(0)
+        val x1 = (right + pad).coerceAtMost(w - 1); val y1 = (bottom + pad).coerceAtMost(h - 1)
+        if (x0 == 0 && y0 == 0 && x1 == w - 1 && y1 == h - 1) return src
+        return try { Bitmap.createBitmap(src, x0, y0, x1 - x0 + 1, y1 - y0 + 1) } catch (_: Exception) { src }
     }
 
     private fun decodeSampled(file: File, maxSide: Int): Bitmap? {

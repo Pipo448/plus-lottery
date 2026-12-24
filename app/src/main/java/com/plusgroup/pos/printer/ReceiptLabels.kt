@@ -39,8 +39,7 @@ object ReceiptLabels {
      *   05            3  50            3
      *   30*93    GRATIS  25312-1   2 000
      *
-     * - Kòd jwèt la (BO, MG, L3…) pa parèt: fòm nimewo a deja di ki jwèt li ye
-     *   (2 chif = borlette, 3 = loto3, 4 = loto4, 5 = loto5, X*Y = maryaj).
+     * - Chak gwoup jwèt gen non li anlè l (BOLET, MARYAJ, LOTO 3…).
      * - Opsyon an kole ak nimewo a: "25312 (O1)" → "25312-1".
      * - ",00" retire sou montan won yo: "2 000,00" → "2 000".
      * - Kolòn gòch la plen anvan (lekti anwo → anba, apre sa kolòn dwat la).
@@ -60,14 +59,30 @@ object ReceiptLabels {
             .groupBy { rank(it.first) }
             .values.toList()
 
-    /** 2 kolòn, gwoup pa gwoup (antèt la yon sèl fwa, liy "-" ant gwoup yo). Lis vid = fè 1 kolòn. */
+    /** Non jwèt la anlè chak gwoup sou fich 2 kolòn (dapre lang fich la). */
+    fun gameTitle(code: String): String {
+        val c = code.trim().uppercase()
+        return when (lang) {
+            "fr" -> when (c) { "BO" -> "BORLETTE"; "MA" -> "MARIAGE"; "LT", "L3" -> "LOTO 3"; "L4" -> "LOTO 4"; "L5" -> "LOTO 5"; "MG" -> "MARIAGE GRATUIT"; else -> c }
+            "en" -> when (c) { "BO" -> "BORLETTE"; "MA" -> "MARRIAGE"; "LT", "L3" -> "LOTO 3"; "L4" -> "LOTO 4"; "L5" -> "LOTO 5"; "MG" -> "FREE MARRIAGE"; else -> c }
+            "es" -> when (c) { "BO" -> "BORLETA"; "MA" -> "MATRIMONIO"; "LT", "L3" -> "LOTO 3"; "L4" -> "LOTO 4"; "L5" -> "LOTO 5"; "MG" -> "MATRIMONIO GRATIS"; else -> c }
+            else -> when (c) { "BO" -> "BOLET"; "MA" -> "MARYAJ"; "LT", "L3" -> "LOTO 3"; "L4" -> "LOTO 4"; "L5" -> "LOTO 5"; "MG" -> "MARYAJ GRATIS"; else -> c }
+        }
+    }
+
+    /**
+     * 2 kolòn, gwoup pa gwoup: antèt kolòn yo yon sèl fwa anlè, epi chak gwoup
+     * gen non jwèt li (BOLET, MARYAJ, LOTO 3…) ak yon liy "-" ant gwoup yo.
+     * Lis vid = fè 1 kolòn.
+     */
     fun columnRowsGrouped(groups: List<List<Triple<String, String, String>>>, width: Int): List<String> {
         val out = ArrayList<String>()
         groups.forEachIndexed { gi, g ->
             val rows = columnRows(g, width)
             if (rows.isEmpty()) return emptyList()
-            if (gi > 0) out += "-".repeat(width)
-            out += if (gi == 0) rows else rows.drop(1)
+            if (gi == 0) out += rows.first() else out += "-".repeat(width)
+            out += gameTitle(g.first().first)
+            out += rows.drop(1)
         }
         return out
     }
