@@ -21,10 +21,16 @@ object ReceiptLabels {
         else -> "$n tiraj"
     }
 
+    /**
+     * true pandan n ap enprime sou yon enprimant ki PA gen font B (Q2/Q2i/H10…):
+     * "piti" vin nòmal (32 karaktè), sinon tout liy yo kase an 2.
+     */
+    @Volatile var noFontB: Boolean = false
+
     /** Lajè yon liy (karaktè) dapre gwosè enprimant lan. */
     val lineWidth: Int get() = when (TenantRules.printSize) {
         "gwo" -> 26
-        "piti" -> 37 // Sunmi: lèt 0.85×; Bluetooth: font B (gen plas pou 42)
+        "piti" -> if (noFontB) 32 else 37 // Sunmi: lèt 0.85×; Bluetooth: font B (gen plas pou 42)
         else -> 32
     }
 

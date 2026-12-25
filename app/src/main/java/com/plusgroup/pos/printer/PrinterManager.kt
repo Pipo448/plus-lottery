@@ -68,6 +68,9 @@ class PrinterManager(private val context: Context) {
     private fun runBluetooth(block: () -> Unit) {
         btQueue.execute {
             synchronized(btLock) {
+                // Enprimant entegre Q2/Q2i/H10 yo pa gen font B ("piti"): yo enprime 32
+                // karaktè font A. Fòmate fich la pou 32 karaktè, sinon chak liy kase an 2.
+                ReceiptLabels.noFontB = useInner
                 if (useInner) innerHelper().inner?.awaitBound()
                 else if (!bluetoothHelper.isConnected) {
                     getSavedPrinterAddress()?.let { bluetoothHelper.connectByAddress(it) }

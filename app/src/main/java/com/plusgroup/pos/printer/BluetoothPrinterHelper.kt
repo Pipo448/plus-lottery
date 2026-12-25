@@ -480,7 +480,7 @@ class BluetoothPrinterHelper {
     // Gwosè lèt: gwo = wotè doub (ESC ! 0x10), piti = font B (ESC M 1, ~42 karaktè)
     private fun sizeMode(): ByteArray = when (com.plusgroup.pos.util.TenantRules.printSize) {
         "gwo" -> byteArrayOf(0x1B, 0x21, 0x10)
-        "piti" -> byteArrayOf(0x1B, 0x4D, 0x01)
+        "piti" -> if (ReceiptLabels.noFontB) byteArrayOf(0x1B, 0x21, 0x00) else byteArrayOf(0x1B, 0x4D, 0x01)
         else -> byteArrayOf(0x1B, 0x21, 0x00)
     }
 

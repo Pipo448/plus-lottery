@@ -46,8 +46,39 @@ import com.plusgroup.pos.util.Money
  */
 // Tout tèks pase pa la: espas espesyal (U+202F…) → espas nòmal, sinon
 // enprimant lan enprime fatra ("10ʎ ? 00,") olye de chif yo.
+//
+// ALIYMAN "LOJISYÈL": sou SUNMI V2, setAlignment() pa mache — li enprime "厐" epi
+// tèks la rete agoch. Kidonk nou PA JANM rele l: setAlign() sonje sèlman
+// aliyman an (0 agoch, 1 santre, 2 adwat), epi printSafe() mete espas devan chak
+// liy dapre gwosè font lan. Logo, Total, kòd ba ak QR yo se imaj lajè papye a,
+// deja santre. Sa mache pou TOUT resi (fich, rapò, peman, kopi…) ak tout
+// modèl SUNMI (V2, V2s, V2 Pro, P2…).
+@Volatile private var softAlign = 0
+private const val PAPER_DOTS = 384
+
+private fun alignText(text: String, size: Float): String {
+    if (softAlign == 0) return text
+    // Font SUNMI a: lajè yon karaktè ≈ mwatye wotè li (24 px → 32 karaktè sou 384 pwen)
+    val width = (PAPER_DOTS / (size * 0.5f)).toInt().coerceAtLeast(8)
+    val out = StringBuilder()
+    val parts = text.split('\n')
+    parts.forEachIndexed { i, raw ->
+        val line = raw.trim()
+        if (line.isNotEmpty()) {
+            val chunks = if (line.length > width) ReceiptLabels.wrapWords(line, width) else listOf(line)
+            chunks.forEachIndexed { j, c ->
+                val pad = (width - c.length).coerceAtLeast(0)
+                out.append(" ".repeat(if (softAlign == 2) pad else pad / 2)).append(c)
+                if (j < chunks.size - 1) out.append('\n')
+            }
+        }
+        if (i < parts.size - 1) out.append('\n')
+    }
+    return out.toString()
+}
+
 private fun IWoyouService.printSafe(text: String, typeface: String?, size: Float, cb: ICallback?) =
-    printTextWithFont(Money.printable(text), typeface, size, cb)
+    printTextWithFont(alignText(Money.printable(text), size), typeface, size, cb)
 
 class SunmiPrinterHelper(private val context: Context) {
 
@@ -175,12 +206,12 @@ class SunmiPrinterHelper(private val context: Context) {
         printQueue.execute {
             Log.e(TAG, "=== MAKI_VESYON_9 EGZEKITE (printTestReceipt) ===")
             try {
-                svc.printerInit(null)
+                svc.printerInit(null); softAlign = 0
                 pause(120) // délè apre init pou font/codaj la chaje
                 forceLatinCodepage(svc)
                 pause(60)
 
-                svc.setAlignment(1, null)
+                setAlign(1)
                 pause()
 
                 svc.printSafe("PLUS GROUP\n", null, 28f, null)
@@ -215,12 +246,12 @@ class SunmiPrinterHelper(private val context: Context) {
         }
         printQueue.execute {
             try {
-                svc.printerInit(null)
+                svc.printerInit(null); softAlign = 0
                 pause(120)
                 forceLatinCodepage(svc)
                 pause(60)
 
-                svc.setAlignment(1, null)
+                setAlign(1)
                 pause()
                 svc.printSafe("$companyName\n", null, 28f, null)
                 pause()
@@ -229,7 +260,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 blankLine(svc)
                 pause()
 
-                svc.setAlignment(0, null)
+                setAlign(0)
                 pause()
                 svc.printSafe("Tiraj: $drawName\n", null, 24f, null)
                 pause()
@@ -242,9 +273,9 @@ class SunmiPrinterHelper(private val context: Context) {
                 blankLine(svc)
                 pause()
 
-                svc.setAlignment(1, null)
+                setAlign(1)
                 pause()
-                svc.printQRCode(ticketNumber, 8, 0, null)
+                printQr(svc, ticketNumber)
                 pause()
                 blankLine(svc)
                 pause()
@@ -291,7 +322,7 @@ class SunmiPrinterHelper(private val context: Context) {
         printQueue.execute {
             Log.e(TAG, "=== MAKI_VESYON_9 EGZEKITE (printFicheReceipt) ===")
             try {
-                svc.printerInit(null)
+                svc.printerInit(null); softAlign = 0
                 pause(120) // délè apre init pou font/codaj la chaje
                 forceLatinCodepage(svc)
                 pause(60)
@@ -399,7 +430,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 // QR sèlman si kòd ba a AKTIVE men enprimant lan pa t ka fè l.
                 // Si "Kòd ba sou fich" etenn → pa gen okenn kòd sou fich la.
                 if (bc != null && !barcodeOk && !qrData.isNullOrBlank()) {
-                    svc.printQRCode(qrData, 8, 0, null)
+                    printQr(svc, qrData)
                     pause()
                     blankLine(svc)
                     pause()
@@ -441,7 +472,7 @@ class SunmiPrinterHelper(private val context: Context) {
         }
         printQueue.execute {
             try {
-                svc.printerInit(null)
+                svc.printerInit(null); softAlign = 0
                 pause(120)
                 forceLatinCodepage(svc)
                 pause(60)
@@ -449,7 +480,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 // Logo + non tenant lan, menm jan ak fich yo
                 if (logo != null) {
                     try {
-                        svc.setAlignment(1, null)
+                        setAlign(1)
                         pause()
                         svc.printBitmap(logo, null); pause(150)
                         pause(120)
@@ -459,7 +490,7 @@ class SunmiPrinterHelper(private val context: Context) {
                         Log.w(TAG, "Logo a pa t enprime", e)
                     }
                 }
-                svc.setAlignment(1, null)
+                setAlign(1)
                 pause()
                 svc.printSafe("$companyName\n", null, 28f, null)
                 pause()
@@ -480,7 +511,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 blankLine(svc)
                 pause()
 
-                svc.setAlignment(0, null)
+                setAlign(0)
                 pause()
                 for ((label, value) in headerLines) {
                     svc.printSafe("$label: $value\n", null, 24f, null)
@@ -523,13 +554,13 @@ class SunmiPrinterHelper(private val context: Context) {
         }
         printQueue.execute {
             try {
-                svc.printerInit(null)
+                svc.printerInit(null); softAlign = 0
                 pause(120)
                 forceLatinCodepage(svc)
                 pause(60)
                 if (logo != null) {
                     try {
-                        svc.setAlignment(1, null); pause()
+                        setAlign(1); pause()
                         svc.printBitmap(logo, null); pause(150); pause(120)
                         blankLine(svc); pause()
                     } catch (e: Exception) {
@@ -538,7 +569,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 }
                 val width = ReceiptLabels.lineWidth
                 fun emit(line: ReceiptLine) {
-                    svc.setAlignment(if (line.center) 1 else 0, null); pause()
+                    setAlign(if (line.center) 1 else 0); pause()
                     val bold = line.style != ReceiptLine.Style.N
                     val dark = line.style == ReceiptLine.Style.PICK
                     if (bold) { try { svc.sendRAWData(byteArrayOf(0x1B, 0x45, 0x01), null) } catch (_: Exception) {}; pause() }
@@ -553,8 +584,8 @@ class SunmiPrinterHelper(private val context: Context) {
                 val qr = r.qrData
                 if (!qr.isNullOrBlank()) {
                     blankLine(svc); pause()
-                    svc.setAlignment(1, null); pause()
-                    svc.printQRCode(qr, 8, 0, null); pause(120)
+                    setAlign(1); pause()
+                    printQr(svc, qr); pause(120)
                     blankLine(svc); pause()
                 }
                 ParyajReceiptFormat.after(r, width).forEach(::emit)
@@ -607,6 +638,24 @@ class SunmiPrinterHelper(private val context: Context) {
         bmp
     } catch (e: Exception) {
         Log.w(TAG, "Total bitmap", e); null
+    }
+
+    /** Sonje aliyman an sèlman (pa voye kòmand bay enprimant lan — gade alignText). */
+    private fun setAlign(a: Int) { softAlign = a.coerceIn(0, 2) }
+
+    /** QR kòm imaj santre sou lajè papye a (printQRCode bezwen setAlignment pou santre). */
+    private fun printQr(svc: IWoyouService, data: String) {
+        val bmp = try {
+            val side = 220
+            val m = com.google.zxing.qrcode.QRCodeWriter().encode(data, com.google.zxing.BarcodeFormat.QR_CODE, side, side,
+                mapOf(com.google.zxing.EncodeHintType.MARGIN to 1))
+            val b = Bitmap.createBitmap(PAPER_DOTS, side, Bitmap.Config.ARGB_8888)
+            b.eraseColor(android.graphics.Color.WHITE)
+            val x0 = (PAPER_DOTS - side) / 2
+            for (y in 0 until side) for (x in 0 until side) if (m[x, y]) b.setPixel(x0 + x, y, android.graphics.Color.BLACK)
+            b
+        } catch (e: Exception) { Log.w(TAG, "QR bitmap", e); null }
+        if (bmp != null) svc.printBitmap(bmp, null) else svc.printQRCode(data, 8, 0, null)
     }
 
     /**
