@@ -316,18 +316,22 @@ class BluetoothPrinterHelper {
 
         write(textLine("-".repeat(ReceiptLabels.lineWidth)))
         if (secs.size > 1) write(textLine(ReceiptLabels.draws(secs.size)))
-        // TOTAL: touswit anba dènye separatè a, GWO (lajè + wotè doub), an gra,
-        // montan an kole sou bò dwat (lajè doub → mwatye karaktè sou liy lan)
+        // TOTAL: touswit anba dènye separatè a, an gra, wotè doub sèlman (lajè nòmal):
+        // li pi vizib san l pa twò gwo, epi montan an kole sou bò dwat.
         write(alignLeft())
+        write(byteArrayOf(0x1B, 0x21, 0x00, 0x1D, 0x21, 0x00)) // tout gwosè nòmal anvan
         write(boldOn())
-        write(byteArrayOf(0x1B, 0x21, 0x38)) // gra + wotè doub + lajè doub
-        write(textLine(twoColumnLine(ReceiptLabels.total, grandTotal, 16))) // font A lajè doub: 16 karaktè sou 58 mm
-        write(sizeMode())
+        write(byteArrayOf(0x1B, 0x21, 0x18)) // gra + wotè doub
+        write(textLine(twoColumnLine(ReceiptLabels.total, grandTotal, 32))) // font A: 32 karaktè sou 58 mm
+        // Retounen nan gwosè nòmal (ESC ! 0 + GS ! 0): kèk enprimant (GOOJPRT…)
+        // kenbe wotè/lajè doub la si se sèlman ESC ! ki voye.
+        write(byteArrayOf(0x1B, 0x21, 0x00, 0x1D, 0x21, 0x00))
         write(boldOff())
+        write(sizeMode())
 
         write(alignCenter())
         if (footerMessage.isNotBlank()) {
-            // Koupe sou MO antye ("fois", "Merci" pa separe ankò)
+            // Gwosè nòmal, koupe sou MO antye ("pa / yable" pa separe ankò)
             for (l in ReceiptLabels.wrapWords(footerMessage, ReceiptLabels.lineWidth)) write(textLine(l))
         }
 

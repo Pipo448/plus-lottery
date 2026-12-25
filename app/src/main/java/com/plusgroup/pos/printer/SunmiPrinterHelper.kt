@@ -297,10 +297,11 @@ class SunmiPrinterHelper(private val context: Context) {
                 pause(60)
 
                 // Logo tenant lan (Mon compte → Paramètres)
+                // PA GEN setAlignment() sou fich la: sou SUNMI V2 kòmand sa a pa mache
+                // (li enprime "厐" epi tèks la rete agoch). Logo a deja santre nan
+                // imaj la (lajè papye a), tèks yo santre ak espas, kòd ba a se yon imaj.
                 if (logo != null) {
                     try {
-                        svc.setAlignment(1, null)
-                        pause()
                         // Pa gen liy vid apre logo a: non bolèt la kole anba l
                         svc.printBitmap(logo, null); pause(150)
                         pause(120)
@@ -309,34 +310,14 @@ class SunmiPrinterHelper(private val context: Context) {
                     }
                 }
 
-                svc.setAlignment(1, null)
-                pause()
-                svc.printSafe("$companyName\n", null, fs(28f), null)
-                pause()
-                if (promoLine.isNotBlank()) {
-                    svc.printSafe("$promoLine\n", null, fs(24f), null)
-                    pause()
-                }
-
-                if (phone.isNotBlank()) {
-                    svc.printSafe("${ReceiptLabels.tel}: $phone\n", null, fs(24f), null)
-                    pause()
-                }
+                printCentered(svc, companyName, 28f)
+                if (promoLine.isNotBlank()) printCentered(svc, promoLine, 24f)
+                if (phone.isNotBlank()) printCentered(svc, "${ReceiptLabels.tel}: $phone", 24f)
                 // Non ajan an anlè fich la, byen vizib
-                if (vendeur.isNotBlank() && vendeur != "—") {
-                    svc.printSafe("${ReceiptLabels.agent}: $vendeur\n", null, fs(26f), null)
-                    pause()
-                }
+                if (vendeur.isNotBlank() && vendeur != "—") printCentered(svc, "${ReceiptLabels.agent}: $vendeur", 26f)
                 // Nimewo POS la (panel responsab la → Ajan → Nimewo POS)
-                com.plusgroup.pos.util.TenantBranding.posNumber?.let { no ->
-                    svc.printSafe("POS: $no\n", null, fs(26f), null)
-                    pause()
-                }
-
-                svc.setAlignment(0, null)
-                pause()
-                svc.printSafe("Ticket: $dateTimeText\n", null, fs(24f), null)
-                pause()
+                com.plusgroup.pos.util.TenantBranding.posNumber?.let { no -> printCentered(svc, "POS: $no", 26f) }
+                printCentered(svc, "Ticket: $dateTimeText", 24f)
                 blankLine(svc)
                 pause()
 
@@ -386,8 +367,6 @@ class SunmiPrinterHelper(private val context: Context) {
                 // imaj: sou V2 a, ESC E (gra) pa mache epi lajè font 32 la pa egzak.
                 val totalBmp = totalLineBitmap(ReceiptLabels.total, grandTotal)
                 if (totalBmp != null) {
-                    svc.setAlignment(1, null)
-                    pause()
                     svc.printBitmap(totalBmp, null)
                     pause(150)
                 } else {
@@ -395,14 +374,9 @@ class SunmiPrinterHelper(private val context: Context) {
                     pause()
                 }
 
-                svc.setAlignment(1, null)
-                pause()
                 if (footerMessage.isNotBlank()) {
-                    // Koupe sou MO antye ("fois", "Merci" pa separe ankò)
-                    for (l in ReceiptLabels.wrapWords(footerMessage, ReceiptLabels.lineWidth)) {
-                        svc.printSafe(l + "\n", null, fs(24f), null)
-                        pause()
-                    }
+                    // Koupe sou MO antye ("fois", "Merci" pa separe ankò), chak liy santre
+                    printCentered(svc, footerMessage, 24f)
                 }
 
                 // Mon compte → "Kòd ba sou fich": aktive → kòd ba; etenn → pa gen kòd.
@@ -410,11 +384,12 @@ class SunmiPrinterHelper(private val context: Context) {
                 var barcodeOk = false
                 if (bc != null) {
                     try {
-                        svc.setAlignment(1, null)
-                        pause()
-                        // San tèks enprimant lan (li te mete "厂" devan nimewo a).
+                        // Kòd ba ITF desinen kòm IMAJ santre (lajè papye a): printBarCode
+                        // mande setAlignment pou l santre, e sa pa mache sou V2.
                         // Pa gen nimewo anba kòd ba a: nimewo fich la deja anlè fich la.
-                        svc.printBarCode(bc, 5, 70, 2, 0, null) // 5 = ITF
+                        val bmp = itfBitmap(bc)
+                        if (bmp != null) svc.printBitmap(bmp, null)
+                        else svc.printBarCode(bc, 5, 70, 2, 0, null) // 5 = ITF (rezèv)
                         pause(250)
                         barcodeOk = true
                     } catch (e: Exception) {
@@ -596,8 +571,8 @@ class SunmiPrinterHelper(private val context: Context) {
     // BluetoothPrinterHelper, sipoze lajè ~32 karaktè).
     /** Gwosè lèt dapre Mon compte → "Gwosè enprimant" (piti / nòmal / gwo). */
     // Papye apre kòd ba a: V2 a pa gen lam koupe — moun nan chire papye a sou
-    // ba metal la. 8 liy san nimewo anba kòd ba a te koupe l nan mitan.
-    private val TAIL_LINES = 10
+    // ba metal la (5 liy an tèks apre kòd ba a).
+    private val TAIL_LINES = 5
 
     private fun tailFeed(svc: IWoyouService) {
         svc.printSafe("\n".repeat(TAIL_LINES), null, fs(24f), null)
@@ -632,6 +607,57 @@ class SunmiPrinterHelper(private val context: Context) {
         bmp
     } catch (e: Exception) {
         Log.w(TAG, "Total bitmap", e); null
+    }
+
+    /**
+     * Tèks SANTRE san setAlignment(): espas devan chak liy, dapre kantite karaktè
+     * ki antre sou yon liy nan gwosè font sa a. Tèks long koupe sou mo antye.
+     */
+    private fun printCentered(svc: IWoyouService, text: String, size: Float) {
+        val width = (ReceiptLabels.lineWidth * 24f / size).toInt().coerceAtLeast(8)
+        for (l in ReceiptLabels.wrapWords(text, width)) {
+            val pad = ((width - l.length) / 2).coerceAtLeast(0)
+            svc.printSafe(" ".repeat(pad) + l + "\n", null, fs(size), null)
+            pause()
+        }
+    }
+
+    /**
+     * Kòd ba ITF (Interleaved 2 of 5) kòm imaj, santre sou lajè papye a (384 pwen).
+     * null si done yo pa valab (chif sèlman, kantite pè).
+     */
+    private fun itfBitmap(data: String, height: Int = 70): Bitmap? = try {
+        if (data.isEmpty() || data.length % 2 != 0 || !data.all { it.isDigit() }) null else {
+            val pat = arrayOf("nnwwn", "wnnnw", "nwnnw", "wwnnn", "nnwnw", "wnwnn", "nwwnn", "nnnww", "wnnwn", "nwnwn")
+            val paper = 384
+            // lajè liy fin / liy laj: pi gwo posib ki antre sou papye a
+            var n = 3; var w = 7
+            fun total(n: Int, w: Int) = 4 * n + (data.length / 2) * 2 * (3 * n + 2 * w) + (w + 2 * n)
+            while (total(n, w) > paper - 24 && n > 1) { n -= 1; w = (n * 5 + 1) / 2 }
+            val bars = ArrayList<Pair<Boolean, Int>>() // (nwa?, lajè)
+            bars += true to n; bars += false to n; bars += true to n; bars += false to n // kòmansman
+            for (i in data.indices step 2) {
+                val a = pat[data[i] - '0']; val b = pat[data[i + 1] - '0']
+                for (k in 0 until 5) {
+                    bars += true to (if (a[k] == 'w') w else n)
+                    bars += false to (if (b[k] == 'w') w else n)
+                }
+            }
+            bars += true to w; bars += false to n; bars += true to n // fen
+            val tot = bars.sumOf { it.second }
+            val bmp = Bitmap.createBitmap(paper, height, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            c.drawColor(android.graphics.Color.WHITE)
+            val paint = android.graphics.Paint().apply { color = android.graphics.Color.BLACK; style = android.graphics.Paint.Style.FILL }
+            var x = (paper - tot) / 2
+            for ((black, bw) in bars) {
+                if (black) c.drawRect(x.toFloat(), 0f, (x + bw).toFloat(), height.toFloat(), paint)
+                x += bw
+            }
+            bmp
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "ITF bitmap", e); null
     }
 
     private fun totalWidth(): Int = (ReceiptLabels.lineWidth * 24) / 32

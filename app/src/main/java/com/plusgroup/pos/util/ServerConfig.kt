@@ -16,15 +16,14 @@ import com.google.gson.reflect.TypeToken
  */
 object ServerConfig {
 
-    /** Sèvè santral la: se la APK a chaje lis sèvè yo. */
-    const val CENTRAL_API = "https://plusgroup-lottery-api.onrender.com/api/v1/"
+    /** Sèvè santral la (adrès fiks, Virginia): se la APK a chaje lis sèvè yo. */
+    const val CENTRAL_API = "https://api.pluslotterie.com/api/v1/"
 
-    /**
-     * Adrès pou chaje lis sèvè yo, nan lòd: nouvo adrès fiks la (Virginia) an premye,
-     * ansyen adrès Render lan si nouvo a poko reponn. Konsa APK a kontinye mache
-     * pandan tranzisyon an, e apre ansyen sèvè a efase.
-     */
-    val CENTRAL_APIS = listOf("https://api.pluslotterie.com/api/v1/", CENTRAL_API)
+    /** Ansyen sèvè Oregon an (fèmen): yon POS ki te toujou sou li pase sou adrès fiks la. */
+    private const val OLD_OREGON_API = "https://plusgroup-lottery-api.onrender.com/api/v1/"
+
+    /** Adrès pou chaje lis sèvè yo (Oregon retire: sèvè sa a fèmen). */
+    val CENTRAL_APIS = listOf(CENTRAL_API)
     const val DEFAULT_CODE = "S1"
     const val DEFAULT_NAME = "SÈVÈ 1"
 
@@ -53,7 +52,12 @@ object ServerConfig {
     fun current(context: Context): Server {
         val p = prefs(context)
         val code = p.getString(KEY_CODE, null)
-        val api = normalizeApiUrl(p.getString(KEY_API, null))
+        var api = normalizeApiUrl(p.getString(KEY_API, null))
+        // Ansyen sèvè Oregon an fèmen: voye POS la sou adrès fiks la otomatikman
+        if (api != null && api.equals(OLD_OREGON_API, ignoreCase = true)) {
+            api = CENTRAL_API
+            try { p.edit().putString(KEY_API, CENTRAL_API).apply() } catch (_: Exception) {}
+        }
         if (code.isNullOrBlank() || api == null) return DEFAULT
         return Server(code, p.getString(KEY_NAME, null) ?: code, api)
     }
