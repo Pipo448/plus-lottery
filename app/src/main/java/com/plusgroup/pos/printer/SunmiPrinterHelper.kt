@@ -412,11 +412,10 @@ class SunmiPrinterHelper(private val context: Context) {
                     try {
                         svc.setAlignment(1, null)
                         pause()
-                        // San tèks enprimant lan (li te mete "厂" devan nimewo a);
-                        // nou enprime nimewo a nou menm anba kòd ba a.
-                        // Pa gen nimewo anba kòd ba a: nimewo fich la deja anlè fich la
+                        // San tèks enprimant lan (li te mete "厂" devan nimewo a).
+                        // Pa gen nimewo anba kòd ba a: nimewo fich la deja anlè fich la.
                         svc.printBarCode(bc, 5, 70, 2, 0, null) // 5 = ITF
-                        pause(120)
+                        pause(250)
                         barcodeOk = true
                     } catch (e: Exception) {
                         Log.w(TAG, "Kòd ba a pa t enprime", e)
@@ -431,11 +430,10 @@ class SunmiPrinterHelper(private val context: Context) {
                     pause()
                 }
 
-                // Délè final pi gwo — asire tout papye a fizikman soti
-                // anvan koupe a, sinon rès la rete kwense anndan.
-                // Ase papye pou fich la depase lam koupe a, san gaspiye tan
-                svc.lineWrap(TAIL_LINES, null)
-                pause(80)
+                // Papye pou kòd ba a pase ba pou chire a nèt (V2 pa gen lam).
+                // Liy vid an TÈKS (pa lineWrap): yo pase nan menm fil ak kòd ba a,
+                // kidonk papye a pa ka avanse anvan kòd ba a fin enprime.
+                tailFeed(svc)
                 svc.cutpaper(null)
             } catch (e: RemoteException) {
                 Log.e(TAG, "Echèk enprime Fich la", e)
@@ -585,7 +583,7 @@ class SunmiPrinterHelper(private val context: Context) {
                     blankLine(svc); pause()
                 }
                 ParyajReceiptFormat.after(r, width).forEach(::emit)
-                svc.lineWrap(TAIL_LINES, null)
+                tailFeed(svc)
                 pause(80)
                 svc.cutpaper(null)
             } catch (e: RemoteException) {
@@ -598,8 +596,13 @@ class SunmiPrinterHelper(private val context: Context) {
     // BluetoothPrinterHelper, sipoze lajè ~32 karaktè).
     /** Gwosè lèt dapre Mon compte → "Gwosè enprimant" (piti / nòmal / gwo). */
     // Papye apre kòd ba a: V2 a pa gen lam koupe — moun nan chire papye a sou
-    // ba metal la. 9 liy fè kòd ba a pase ba a nèt (5 te koupe l nan mitan).
-    private val TAIL_LINES = 8
+    // ba metal la. 8 liy san nimewo anba kòd ba a te koupe l nan mitan.
+    private val TAIL_LINES = 10
+
+    private fun tailFeed(svc: IWoyouService) {
+        svc.printSafe("\n".repeat(TAIL_LINES), null, fs(24f), null)
+        pause(120)
+    }
 
     private fun fs(v: Float): Float = v * com.plusgroup.pos.util.TenantRules.printScale
 
