@@ -220,7 +220,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 svc.printSafe("Test enprimant - tout bon\n", null, 24f, null)
                 pause()
 
-                svc.lineWrap(12, null)
+                tailFeed(svc, REPORT_TAIL_LINES) // rapò / resi: 4 liy an tèks apre dènye liy lan
                 pause(300) // ase tan pou motè papye a fin fè tout avans lan anvan koupe
                 svc.cutpaper(null)
             } catch (e: RemoteException) {
@@ -282,7 +282,7 @@ class SunmiPrinterHelper(private val context: Context) {
                 svc.printSafe("$footerMessage\n", null, 24f, null)
                 pause()
 
-                svc.lineWrap(12, null)
+                tailFeed(svc, REPORT_TAIL_LINES) // rapò / resi: 4 liy an tèks apre dènye liy lan
                 pause(300) // ase tan pou motè papye a fin fè tout avans lan anvan koupe
                 svc.cutpaper(null)
             } catch (e: RemoteException) {
@@ -534,7 +534,7 @@ class SunmiPrinterHelper(private val context: Context) {
                     }
                 }
 
-                svc.lineWrap(12, null)
+                tailFeed(svc, REPORT_TAIL_LINES) // rapò / resi: 4 liy an tèks apre dènye liy lan
                 pause(300) // ase tan pou motè papye a fin fè tout avans lan anvan koupe
                 svc.cutpaper(null)
             } catch (e: RemoteException) {
@@ -605,8 +605,12 @@ class SunmiPrinterHelper(private val context: Context) {
     // ba metal la (5 liy an tèks apre kòd ba a).
     private val TAIL_LINES = 5
 
-    private fun tailFeed(svc: IWoyouService) {
-        svc.printSafe("\n".repeat(TAIL_LINES), null, fs(24f), null)
+    // Rapò, resi peman, kopi…: 4 liy apre dènye tèks la (lineWrap(12) te pase anvan
+    // tèks la fin enprime sou V2 a, kidonk papye a te koupe twò raz).
+    private val REPORT_TAIL_LINES = 4
+
+    private fun tailFeed(svc: IWoyouService, lines: Int = TAIL_LINES) {
+        svc.printSafe("\n".repeat(lines), null, fs(24f), null)
         pause(120)
     }
 
