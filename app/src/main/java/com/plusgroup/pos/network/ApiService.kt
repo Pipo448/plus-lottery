@@ -175,9 +175,8 @@ interface ApiService {
         @Query("q") q: String? = null,
     ): Response<com.google.gson.JsonObject>
 
-    // stats=1: backend la voye mache kòne yo tou (nouvo APK sèlman)
     @GET("agent/parye/events/{id}")
-    suspend fun paryeEvent(@Path("id") id: String, @Query("stats") stats: String? = "1"): Response<com.google.gson.JsonObject>
+    suspend fun paryeEvent(@Path("id") id: String): Response<com.google.gson.JsonObject>
 
     @POST("agent/parye/bets")
     suspend fun paryeSell(@Body body: com.google.gson.JsonObject): Response<com.google.gson.JsonObject>
@@ -207,4 +206,14 @@ interface ApiService {
 
     @GET("agent/parye/report")
     suspend fun paryeReport(@Query("from") from: String? = null, @Query("to") to: String? = null): Response<com.google.gson.JsonObject>
+
+    // Kado fèt fen ane (sql/093)
+    @GET("agent/holiday")
+    suspend fun holidayState(): Response<com.google.gson.JsonObject>
+
+    @POST("agent/holiday/open")
+    suspend fun holidayOpen(@Body body: com.google.gson.JsonObject): Response<com.google.gson.JsonObject>
+
+    @POST("agent/holiday/claim")
+    suspend fun holidayClaim(@Body body: com.google.gson.JsonObject): Response<com.google.gson.JsonObject>
 }

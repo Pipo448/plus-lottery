@@ -200,8 +200,9 @@ object AppUpdate {
 
     private fun showDialog(activity: Activity, r: Release) {
         showing = true
-        // Senp: sèlman vèsyon an + bouton METE AJOU (pa gen eksplikasyon)
-        val msg = "${Lang.tr("Vèsyon")} ${r.versionName}"
+        // Vèsyon an + yon ti tèks kout si version.json gen "notes" (egz. kado fèt la)
+        val note = r.notes.trim().takeIf { it.isNotEmpty() && it.length <= 220 }
+        val msg = "${Lang.tr("Vèsyon")} ${r.versionName}" + (note?.let { "\n\n$it" } ?: "")
         val b = AlertDialog.Builder(activity)
             .setTitle(Lang.tr("Mizajou"))
             .setMessage(msg)

@@ -1,14 +1,1 @@
-• Fich bolèt: "Kòd ba sou fich" aktive → yon kòd ba (kamera app la ka eskane l); etenn → pa gen okenn kòd sou fich la (ni QR ni kòd ba).
-• Fich bolèt: lè "Barecode" aktive nan Mon compte antrepriz la, fich la gen yon sèl kòd ba OLYE kòd QR la (mwens papye blan anba). Si l pa aktive, fich la kenbe kòd QR la. Eskanè app la li toude. Tèks antrepriz la pa gen yon "\" ki parèt anplis ankò.
-• Enpresyon: fich yo pa soti an ti bout ankò sou kèk modèl POS / enprimant Bluetooth. App la voye done yo an ti moso ak ti poz, li koupe logo a an bann, epi li tann enprimant lan fin enprime anvan l fèmen koneksyon an. Mache sou nenpòt modèl.
-• Fich bolèt: logo antrepriz la santre anlè tèt fich la (li pa sou kote ankò).
-• POS Q2 / Q2i (ak lòt POS ki gen sèvis "recieptservice"): enprimant entegre a mache kounye a, san Bluetooth. Si w te chwazi yon enprimant Bluetooth, chwazi "Enprimant entegre POS la" nan lis la pou retounen sou li.
-• Mes fiches → Rejwe: liy Loto 4 ak Loto 5 kenbe opsyon yo (1, 2, 3); fich la soti san li pa bloke ankò.
-• Paryaj: nouvo ba rechèch pou jwenn yon chanpyona, yon ekip oswa yon peyi pi vit.
-• Dat ak lè sou fich enprime a: kounye a se lè SÈVÈ a ki enprime (pa lè telefòn nan). Menm si lè POS la pa bon, fich la soti ak bon dat la.
-• Avètisman: si lè POS la twò lwen lè sèvè a, yon mesaj parèt pou ajan an ranje l (Paramèt → Dat ak lè → otomatik, zòn Ayiti).
-• Enpresyon: lèt ak aksan (é, ç, è…) pa parèt an karaktè chinwa ankò.
-• Nouvo fich: lè klavye a louvri, panèl anba a vin piti (total la parèt piti bò kote tiraj la) epi lis boul yo pran plas la — ajan an wè boul li fèk antre yo.
-• Lis boul yo desann pou kont li sou DÈNYE boul ki antre a.
-• Enprimant entegre SUNMI (V2s, Android 11/12): konekte otomatikman, oswa chwazi "InnerPrinter" nan paj Enprimant lan.
-• Drapo devan chak tiraj: 🇩🇴 Repiblik Dominikèn, 🇺🇸 Etazini.
+🎁 Mete l ajou pou benefisye kado mwa desanm nan!
