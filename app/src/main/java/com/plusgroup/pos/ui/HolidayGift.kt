@@ -15,14 +15,11 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.SystemClock
-import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.view.animation.OvershootInterpolator
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -163,8 +160,6 @@ object HolidayGift {
         else buildBox(activity, body, data, d, fireworks)
 
         d.setContentView(frame)
-        // Klavye a pa kouvri fòm gayan an
-        d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         d.setOnDismissListener { fireworks.stop(); if (dialog === d) dialog = null }
         dialog = d
         d.show()
@@ -190,18 +185,12 @@ object HolidayGift {
         }
 
         val hint = tv(ctx, if (canOpen) Lang.tr("Peze bwat la pou louvri l")
-            else Lang.tr("Bwat kado a ap louvri {d}.").replace("{d}", opensDay), 15f, GOLD_SOFT, bold = true)
+            else Lang.tr("Bwat kado a ap louvri {d} a minwi.").replace("{d}", opensDay), 15f, GOLD_SOFT, bold = true)
         hint.setPadding(0, dp(ctx, 10f), 0, dp(ctx, 4f))
         body.addView(hint)
 
-        // 100 000 goud pou tout vandè yo (bann lò)
-        val pool = tv(ctx, Lang.tr("Plis pase 100 000 goud ap distribiye bay tout vandè ki ap travay sou sistèm Plus Lotterie a atravè tout peyi a."), 14f, NIGHT, bold = true).apply {
-            val p = dp(ctx, 12f); setPadding(p, dp(ctx, 10f), p, dp(ctx, 10f)); setLineSpacing(0f, 1.2f)
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(GOLD_SOFT, GOLD)).apply { cornerRadius = dp(ctx, 14f).toFloat() }
-        }
-        body.addView(pool, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 14f) })
-        val prizes = prizeRow(ctx)
-        body.addView(prizes, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 10f) })
+        val prizes = prizeRow(ctx, data)
+        body.addView(prizes, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 14f) })
 
         var busy = false
         box.contentDescription = Lang.tr("Louvri kado a")
@@ -237,7 +226,16 @@ object HolidayGift {
         }
     }
 
-    private fun prizeRow(ctx: Context): LinearLayout {
+    private fun prizeRow(ctx: Context, data: JsonObject): LinearLayout {
+        var winners = 3
+        var minutes = 0.0
+        data.get("prizes")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { e ->
+            val o = e.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
+            when (str(o, "kind")) {
+                "cash" -> winners = num(o, "winners").toInt().takeIf { it > 0 } ?: 3
+                "minutes" -> minutes = num(o, "amount")
+            }
+        }
         val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         fun cell(ico: String, title: String, sub: String) = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
@@ -248,8 +246,8 @@ object HolidayGift {
             addView(tv(ctx, sub, 11f, Color.argb(170, 255, 247, 227)).apply { setPadding(0, dp(ctx, 2f), 0, 0) })
         }
         val cells = listOf(
-            cell("💵", Lang.tr("Lajan NatCash"), Lang.tr("3 pi gwo vandè yo")),
-            cell("📱", Lang.tr("Minit Natcom"), Lang.tr("10 gayan o aza")),
+            cell("💵", Lang.tr("Lajan NatCash"), Lang.tr("{n} gayan sèlman").replace("{n}", winners.toString())),
+            cell("📱", Lang.tr("Minit Natcom"), if (minutes > 0) htg(minutes) else Lang.tr("Pou bon vandè yo")),
             cell("💋", Lang.tr("Yon ti bizou"), Lang.tr("Pou tout ajan")),
         )
         cells.forEachIndexed { i, c ->
@@ -261,8 +259,9 @@ object HolidayGift {
     private fun showReveal(activity: AppCompatActivity, body: LinearLayout, gift: JsonObject, d: Dialog) {
         val ctx: Context = activity
         val prize = str(gift, "prize")
+        val amount = num(gift, "amount")
+        val rank = num(gift, "rank").toInt()
         val warn = prize == "warning"
-        val winner = prize == "cash" || prize == "minutes"
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
@@ -273,22 +272,31 @@ object HolidayGift {
         body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 18f) })
 
         val dark = NIGHT
+        val soft = Color.argb(200, 7, 20, 61)
         fun title(s: String) = tv(ctx, s, 20f, dark, bold = true).apply { setPadding(0, dp(ctx, 6f), 0, 0) }
+        fun para(s: String, bold: Boolean = false) = tv(ctx, s, 15f, if (bold) dark else soft, bold = bold).apply {
+            setPadding(0, dp(ctx, 8f), 0, 0); setLineSpacing(0f, 1.2f)
+        }
+        val big = tv(ctx, if (amount > 0) htg(amount) else "", 30f, RED, bold = true)
 
         when (prize) {
             "cash" -> {
                 card.addView(tv(ctx, "🏆", 48f, dark))
-                card.addView(title(Lang.tr("Felisitasyon! Ou se youn pami gayan ki ap benefisye nan 100 000 goud Plus Lotterie ap bay la.")))
+                card.addView(title(Lang.tr("Felisitasyon! Ou se #{n} pi gwo vandè desanm nan.").replace("{n}", if (rank > 0) rank.toString() else "")))
+                if (amount > 0) card.addView(big)
+                card.addView(para(Lang.tr("Ou genyen lajan sou NatCash. PLUS GROUP ap kontakte w pou voye l ba ou. Ou ka ekri nou tou sou WhatsApp.")))
             }
             "minutes" -> {
                 card.addView(tv(ctx, "📱", 48f, dark))
                 card.addView(title(Lang.tr("Bravo! Ou genyen minit Natcom.")))
+                if (amount > 0) card.addView(big)
+                card.addView(para(Lang.tr("Se pou bon travay ou te fè nan mwa desanm nan. PLUS GROUP ap voye minit yo sou nimewo w.")))
             }
             "warning" -> {
                 card.addView(tv(ctx, "📋", 48f, dark))
                 card.addView(title(Lang.tr("Bòn ane 2027!")))
-                card.addView(para(ctx, Lang.tr("Mete seryozite nan kontwòl rapò w ap remèt la."), bold = true))
-                card.addView(para(ctx, Lang.tr("Yon rapò klè ak kòb kòrèk chak jou se sa ki bati konfyans ak bolèt ou a. Nou konte sou ou pou 2027.")))
+                card.addView(para(Lang.tr("Mete seryozite nan kontwòl rapò w ap remèt la."), bold = true))
+                card.addView(para(Lang.tr("Yon rapò klè ak kòb kòrèk chak jou se sa ki bati konfyans ak bolèt ou a. Nou konte sou ou pou 2027.")))
             }
             else -> {
                 val kiss = tv(ctx, "💋", 52f, dark)
@@ -296,34 +304,15 @@ object HolidayGift {
                 ObjectAnimator.ofFloat(kiss, "scaleX", 1f, 1.25f, 0.95f, 1f).apply { duration = 1400; repeatCount = ValueAnimator.INFINITE; start() }
                 ObjectAnimator.ofFloat(kiss, "scaleY", 1f, 1.25f, 0.95f, 1f).apply { duration = 1400; repeatCount = ValueAnimator.INFINITE; start() }
                 card.addView(title(Lang.tr("Yon ti bizou pou ou!")))
-                card.addView(para(ctx, Lang.tr("PLUS GROUP swete w yon bèl fèt ak yon ane 2027 plen lapè, lasante ak bon vant. Mèsi pou travay ou ane sa a!")))
+                card.addView(para(Lang.tr("PLUS GROUP di w mèsi pou travay ou ane sa a. Bòn fèt, e ke 2027 pote anpil bon vant pou ou!")))
             }
-        }
-
-        // Gayan: fòm nimewo NatCash/Natcom + non konplè (oswa "deja resevwa")
-        if (winner) {
-            val claim = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-            card.addView(claim, LinearLayout.LayoutParams(-1, -2))
-            renderClaim(activity, claim, gift, editing = str(gift, "claimedAt").isEmpty())
-        }
-
-        // ID kado a (pou screenshot)
-        val code = str(gift, "code")
-        if (code.isNotEmpty()) {
-            val idBox = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                val p = dp(ctx, 10f); setPadding(p, p, p, p)
-                background = round(Color.argb(10, 7, 20, 61), dp(ctx, 12f).toFloat(), Color.argb(80, 7, 20, 61), dp(ctx, 1f))
-            }
-            idBox.addView(tv(ctx, Lang.tr("ID kado:") + " " + code, 17f, dark, bold = true))
-            idBox.addView(tv(ctx, Lang.tr("Fè yon screenshot ekran sa a epi kenbe ID sa a."), 12f, Color.argb(160, 7, 20, 61)).apply { setPadding(0, dp(ctx, 2f), 0, 0) })
-            card.addView(idBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 14f) })
         }
 
         val actions = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         card.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 16f) })
-        if (winner && !bool(gift, "paid")) {
-            val msg = Lang.tr("Bonjou PLUS GROUP, mwen genyen kado fèt la. ID: {c}").replace("{c}", code)
+        if (prize == "cash" || prize == "minutes") {
+            val msg = if (prize == "cash") Lang.tr("Bonjou PLUS GROUP, mwen genyen kado NatCash fèt la.")
+                else Lang.tr("Bonjou PLUS GROUP, mwen genyen minit Natcom kado fèt la.")
             actions.addView(button(ctx, "WhatsApp", Color.parseColor("#1FA855"), Color.WHITE) {
                 try {
                     activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$WA?text=" + Uri.encode(msg))))
@@ -337,76 +326,6 @@ object HolidayGift {
         card.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(600).setInterpolator(OvershootInterpolator(1.5f)).start()
     }
 
-    private fun para(ctx: Context, s: String, bold: Boolean = false) =
-        tv(ctx, s, 15f, if (bold) NIGHT else Color.argb(200, 7, 20, 61), bold = bold).apply {
-            setPadding(0, dp(ctx, 8f), 0, 0); setLineSpacing(0f, 1.2f)
-        }
-
-    /** Fòm gayan an. `gift` modifye sou plas pou bouton 🎁 a montre menm bagay la apre. */
-    private fun renderClaim(activity: AppCompatActivity, box: LinearLayout, gift: JsonObject, editing: Boolean) {
-        val ctx: Context = activity
-        val cash = str(gift, "prize") == "cash"
-        box.removeAllViews()
-        if (bool(gift, "paid")) {
-            box.addView(tv(ctx, Lang.tr("✅ Ou te deja resevwa kado sa a. Mèsi!"), 15f, Color.parseColor("#0D7A3F"), bold = true).apply { setPadding(0, dp(ctx, 10f), 0, 0) })
-            return
-        }
-        if (!editing) {
-            box.addView(para(ctx, Lang.tr("✓ Nou resevwa enfòmasyon w yo. PLUS GROUP ap voye kado a ba ou.")))
-            box.addView(para(ctx, str(gift, "claimName") + " · " + str(gift, "claimPhone"), bold = true))
-            box.addView(tv(ctx, Lang.tr("Korije enfòmasyon yo"), 14f, RED, bold = true).apply {
-                setPadding(0, dp(ctx, 8f), 0, dp(ctx, 4f))
-                setOnClickListener { renderClaim(activity, box, gift, editing = true) }
-            })
-            return
-        }
-        box.addView(para(ctx, if (cash) Lang.tr("Mete nimewo NatCash ou ak non konplè w pou nou ka voye kado a ba ou.")
-            else Lang.tr("Mete nimewo Natcom ou ak non konplè w pou nou ka voye minit yo ba ou.")))
-        fun label(s: String) = tv(ctx, s, 13f, NIGHT, bold = true).apply { gravity = Gravity.START; setPadding(dp(ctx, 2f), dp(ctx, 10f), 0, dp(ctx, 4f)) }
-        fun field(hint: String, type: Int, value: String) = EditText(ctx).apply {
-            this.hint = hint
-            inputType = type
-            setText(value)
-            setSingleLine(true)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setTextColor(NIGHT)
-            val p = dp(ctx, 12f); setPadding(p, 0, p, 0)
-            background = round(Color.WHITE, dp(ctx, 12f).toFloat(), Color.argb(60, 7, 20, 61), dp(ctx, 2f))
-        }
-        val phone = field("4131 4961", InputType.TYPE_CLASS_PHONE, str(gift, "claimPhone"))
-        val name = field(Lang.tr("Non ak siyati"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_VARIATION_PERSON_NAME, str(gift, "claimName"))
-        box.addView(label(if (cash) Lang.tr("Nimewo NatCash") else Lang.tr("Nimewo Natcom")), LinearLayout.LayoutParams(-1, -2))
-        box.addView(phone, LinearLayout.LayoutParams(-1, dp(ctx, 48f)))
-        box.addView(label(Lang.tr("Non konplè")), LinearLayout.LayoutParams(-1, -2))
-        box.addView(name, LinearLayout.LayoutParams(-1, dp(ctx, 48f)))
-        val err = tv(ctx, "", 13f, Color.parseColor("#B42318"), bold = true).apply { setPadding(0, dp(ctx, 6f), 0, 0) }
-        box.addView(err)
-        var busy = false
-        lateinit var send: TextView
-        send = button(ctx, Lang.tr("Voye"), GOLD, NIGHT) {
-            if (busy) return@button
-            busy = true; err.text = ""; send.text = Lang.tr("Ap voye...")
-            val payload = JsonObject().apply {
-                addProperty("phone", phone.text.toString())
-                addProperty("fullName", name.text.toString())
-            }
-            activity.lifecycleScope.launch {
-                val res = try { ApiClient.getService(ctx.applicationContext).holidayClaim(payload) } catch (_: Exception) { null }
-                busy = false; send.text = Lang.tr("Voye")
-                val g = res?.takeIf { it.isSuccessful }?.body()?.get("data")?.takeIf { it.isJsonObject }?.asJsonObject
-                    ?.get("gift")?.takeIf { it.isJsonObject }?.asJsonObject
-                if (g == null) {
-                    err.text = if (res != null) ApiErrors.message(res, Lang.tr("Pa ka voye enfòmasyon yo. Eseye ankò."))
-                        else Lang.tr("Pa ka voye enfòmasyon yo. Eseye ankò.")
-                    return@launch
-                }
-                for ((k, v) in g.entrySet()) gift.add(k, v)
-                renderClaim(activity, box, gift, editing = false)
-            }
-        }
-        box.addView(send, LinearLayout.LayoutParams(-1, dp(ctx, 48f)).apply { topMargin = dp(ctx, 10f) })
-    }
-
     // ------------------------------------------------------------ Ti zouti
     private fun tv(ctx: Context, s: String, sp: Float, color: Int, bold: Boolean = false) = TextView(ctx).apply {
         text = s
@@ -416,7 +335,7 @@ object HolidayGift {
         if (bold) setTypeface(typeface, Typeface.BOLD)
     }
 
-    private fun button(ctx: Context, label: String, bg: Int, fg: Int, onClick: () -> Unit): TextView = TextView(ctx).apply {
+    private fun button(ctx: Context, label: String, bg: Int, fg: Int, onClick: () -> Unit) = TextView(ctx).apply {
         text = label
         setTextColor(fg)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
@@ -444,6 +363,8 @@ object HolidayGift {
     private fun num(o: JsonObject, k: String): Double =
         try { o.get(k)?.takeIf { !it.isJsonNull }?.asDouble ?: 0.0 } catch (_: Exception) { 0.0 }
 
+    private fun htg(v: Double): String = String.format(Locale.FRANCE, "%,.0f HTG", v)
+
     /** "2027-01-01T05:00:00.000Z" → "1 janvye" (lè Ayiti) */
     private fun dayLabel(iso: String): String {
         if (iso.isBlank()) return ""
@@ -456,8 +377,7 @@ object HolidayGift {
             listOf("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
         else listOf("janvye", "fevriye", "mas", "avril", "me", "jen", "jiyè", "out", "septanm", "oktòb", "novanm", "desanm")
         val cal = java.util.Calendar.getInstance(TimeZone.getTimeZone("America/Port-au-Prince")).apply { time = date }
-        val time = String.format(Locale.US, "%02d:%02d", cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE))
-        return "${cal.get(java.util.Calendar.DAY_OF_MONTH)} ${months[cal.get(java.util.Calendar.MONTH)]} $time"
+        return "${cal.get(java.util.Calendar.DAY_OF_MONTH)} ${months[cal.get(java.util.Calendar.MONTH)]}"
     }
 
     // ------------------------------------------------------------ Fedatifis

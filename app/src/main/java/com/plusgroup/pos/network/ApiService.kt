@@ -213,7 +213,4 @@ interface ApiService {
 
     @POST("agent/holiday/open")
     suspend fun holidayOpen(@Body body: com.google.gson.JsonObject): Response<com.google.gson.JsonObject>
-
-    @POST("agent/holiday/claim")
-    suspend fun holidayClaim(@Body body: com.google.gson.JsonObject): Response<com.google.gson.JsonObject>
 }
